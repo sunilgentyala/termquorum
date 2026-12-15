@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use TermQuorum in your work, please cite it using these metadata."
+title: "TermQuorum"
+abstract: "A Windows-first, cross-platform terminal and persistent session manager with deterministic policy enforcement, signed quorum approvals and a verifiable audit log for AI agent commands."
+type: software
+authors:
+  - family-names: "Gentyala"
+    given-names: "Sunil"
+version: "0.1.0"
+license: Apache-2.0
+repository-code: "https://github.com/sunilgentyala/termquorum"
+keywords:
+  - terminal
+  - ai-agents
+  - multi-agent-systems
+  - execution-integrity
+  - cybersecurity
+  - zero-trust

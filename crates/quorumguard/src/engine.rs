@@ -212,15 +212,18 @@ pub fn evaluate(policy: &Policy, agent: &AgentInfo, subject: Subject<'_>) -> Eva
     let mutating_context = analysis.features.contains(&Feature::Redirection);
     for seg in &analysis.segments {
         let base = match policy.executables.get(&seg.executable) {
-            Some(r) => *r,
+            Some(r) => {
+                if *r > RiskLevel::Low {
+                    acc.raise(*r, format!("{} is classified {}", seg.executable, r.as_str()));
+                }
+                *r
+            }
             None => {
-                acc.push(format!("{} is not classified; default risk {}", seg.executable, policy.default_risk.as_str()));
-                policy.default_risk
+                let r = policy.default_risk;
+                acc.raise(r, format!("{} is not classified; default risk {}", seg.executable, r.as_str()));
+                r
             }
         };
-        if base > RiskLevel::Low {
-            acc.raise(base, format!("{} is classified {}", seg.executable, base.as_str()));
-        }
         let mut seg_risk = base;
         for rule in &policy.rules {
             if rule.matcher.matches(&seg.executable, &seg.args, &command_line) {

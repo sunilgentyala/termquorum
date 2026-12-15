@@ -69,7 +69,6 @@ The layout follows the specification, adjusted to what 0.1.0 actually needs. Cra
 | `apps/desktop` | `termquorum-desktop` (npm) and `src-tauri` (Rust) | Desktop application |
 | `policies/` | | Example QuorumGuard policies |
 | `packaging/windows` | | WinGet manifest template, packaging notes |
-| `tests/adversarial` | | Prompt-injection and evasion fixtures used by Rust tests |
 
 Deviation from the proposed structure: the specification lists separate `windows-conpty` and `unix-pty` crates and a separate `policy-engine` crate. `portable-pty` already unifies ConPTY and Unix PTYs, and the policy engine is tightly coupled to QuorumGuard's normalization, so these were merged into `terminal-core` and `quorumguard` to avoid empty layers. The TypeScript `packages/` folder was not created because 0.1.0 has one frontend; shared types live in `apps/desktop/src/lib/types.ts`.
 
@@ -115,7 +114,7 @@ Session states and how each is detected:
 | State | Meaning | Detection in 0.1.0 |
 | --- | --- | --- |
 | Running | Process alive and produced output recently | Default while alive |
-| Idle | Process alive, no output for the idle threshold (default 30 s) | Timer |
+| Idle | Process alive, no output for 30 seconds | Timer (fixed in 0.1.0) |
 | WaitingForInput | Process is blocked on input | Not detected automatically in 0.1.0; reserved |
 | WaitingForApproval | An agent job in this session waits on QuorumGuard | Set by the job tracker |
 | Completed | Exited with status 0 | Exit status |
@@ -132,7 +131,7 @@ Four recovery notions are kept separate:
 
 ## 6. IPC protocol
 
-Frames are a 4-byte big-endian length followed by a UTF-8 JSON document, with a 16 MiB frame limit. The first frame from a client must be `Hello { token, client }`. Requests carry a numeric id; responses echo it. Events (session output, state changes, approval changes) are pushed without an id. Terminal bytes travel base64-encoded. Types are defined in `crates/protocol/src/lib.rs`.
+Frames are a 4-byte big-endian length followed by a UTF-8 JSON document, with a 16 MiB frame limit. The first frame from a client must be `Hello { token, client }`. Requests carry a numeric id; responses echo it. Events (session output, state changes, approval changes) are pushed without an id. Terminal bytes travel base64-encoded. Types are defined in `crates/protocol/src/types.rs`, framing in `frame.rs`.
 
 ## 7. QuorumGuard
 
@@ -179,7 +178,7 @@ Every strategy has a time limit. AI reviewers may be registered with `kind = "ag
 Each audit event has: `event_id`, `seq`, `session_id`, `agent_id`, `user`, `target_host`, `timestamp`, `kind`, `decision`, `risk`, `command` (redacted), `exit_status`, `evidence` (references such as the request digest and approval ids), `prev_hash`, `hash`, `signature`.
 
 - `hash = SHA-256(canonical JSON of the event without hash and signature)`.
-- `signature = Ed25519(hash bytes)` with the installation's audit key.
+- `signature = Ed25519("termquorum-audit/1\n" + hash in lowercase hex)` with the installation's audit key. The context prefix keeps audit signatures from being valid in any other protocol.
 - `prev_hash` of event n equals `hash` of event n minus 1; the first event uses 64 zeros.
 
 Canonical JSON sorts object keys, has no insignificant whitespace, and is produced by TermQuorum's own serializer so it does not depend on `serde_json` feature flags.
@@ -194,7 +193,9 @@ Secrets (SSH passwords, key passphrases) go to the OS store through the `keyring
 
 ## 11. Privacy
 
-Before any text leaves TermQuorum for an AI provider or lands in the audit log, it passes through `termquorum-privacy`, which detects common secret formats (private key blocks, cloud access keys, tokens, bearer headers, password assignments, connection strings) and sensitive environment variable names. Detection is pattern based and will miss secrets that match no pattern.
+Before an agent command or argument list lands in the audit log, a job listing or a session recording, it passes through `termquorum-privacy`, which detects common secret formats (private key blocks, cloud access keys, tokens, bearer headers, password assignments, connection strings) and sensitive environment variable names. Detection is pattern based and will miss secrets that match no pattern. The original, unredacted job specification is kept in daemon memory only while the job waits for approval, so the approved command runs exactly as requested.
+
+The same crate has prompt-injection heuristics (`scan_for_injection`) with adversarial tests. In 0.1.0 they are not yet applied to agent input, because TermQuorum does not pass text to AI providers; they are the groundwork for the planned copilot and MCP gateway. 0.1.0 makes no AI provider calls.
 
 ## 12. Architecture decision records
 
@@ -205,3 +206,14 @@ Before any text leaves TermQuorum for an AI provider or lands in the audit log, 
 - **ADR-005: Reviewer keys.** Approvals are signatures, so quorum counts keys, not claimed names.
 - **ADR-006: No AEGIS code integration.** The repository's domain and AGPL license do not fit. See `docs/RESEARCH.md` section 11.
 - **ADR-007: portable-pty for ConPTY.** Avoids hand-written ConPTY FFI in 0.1.0; isolated behind `terminal-core`.
+
+## 13. Notes on the 0.1.0 implementation
+
+- **Hook approvals.** When a hook command needs approval, the daemon creates an approval bound to the exact command string, directory, agent and policy version. After approval, the next hook check of that same command in that same directory is allowed once and the approval is consumed. The hook never starts the daemon and fails closed when it cannot reach it.
+- **Desktop bridge.** The web view reaches the daemon only through Rust commands with an allowlist. It cannot send `Hello`, `AgentRun`, `HookCheck`, `SubmitVote` or `Shutdown`. To vote, the bridge fetches the approval again, checks that its request digest matches the one the reviewer saw, and signs in Rust with the reviewer key; the key never reaches JavaScript.
+- **Workflows.** The workflow runner (a dependency graph of agent jobs) runs in the CLI process and submits each step as an ordinary agent job. If the CLI exits, steps already submitted finish, but no new steps start. Moving the runner into the daemon is planned.
+- **SSH scope.** Interactive shell channels with strict known-hosts checking and agent, key file or password authentication. SFTP, jump hosts and port forwarding are planned.
+- **Detach.** Closing the desktop app detaches every pane (`DetachAll`); sessions keep running in the daemon.
+- **Same-user limit.** All of TermQuorum runs as the signed-in user. The IPC token and pipe ACL keep other local users out; they do not separate processes of the same user from each other.
+- **Time.** Timestamps are UTC, RFC 3339 with milliseconds, produced with the `jiff` crate.
+- **Tests.** Adversarial tests (injection strings, evasion forms, replayed or altered approvals, tampered audit bundles) live inside each crate's `tests/` directory rather than in a shared top-level folder.
