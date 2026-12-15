@@ -1,0 +1,46 @@
+[package]
+name = "termquorum-desktop"
+description = "TermQuorum desktop application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "termquorum_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "termquorum-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2.9.0"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+base64.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+termquorum-protocol.workspace = true
+termquorum-quorumguard.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+termquorum-daemon.workspace = true
+termquorum-credentials.workspace = true
+termquorum-agents.workspace = true
+
+[features]
+# Serve the built frontend from inside the binary instead of the Vite dev
+# server. `tauri build` turns this on; for a manual build use
+# `cargo build -p termquorum-desktop --release --features custom-protocol`.
+custom-protocol = ["tauri/custom-protocol"]

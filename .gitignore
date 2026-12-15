@@ -12,3 +12,4 @@ ipc.token
 coverage/
 playwright-report/
 test-results/
+/apps/desktop/dist-mock/

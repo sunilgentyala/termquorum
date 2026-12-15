@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the main window may do: talk to the daemon through the app's own commands, listen for its events, and open a save dialog for audit export.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-connect",
+    "allow-connection-state",
+    "allow-call",
+    "allow-input",
+    "allow-vote",
+    "allow-data-dirs",
+    "dialog:allow-save"
+  ]
+}
