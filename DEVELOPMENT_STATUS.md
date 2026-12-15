@@ -94,6 +94,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 - Ctrl+click on a link in the desktop app copies it instead of opening it (by design for now).
 - The desktop app runs with Tauri's `freezePrototype` off, because turning it on broke rendering; the bridge allowlist does not depend on it.
 - Prompt-injection heuristics exist with tests but are not yet applied anywhere in the request path.
+- Playwright is installed for the desktop app, but no browser end-to-end tests exist yet; the desktop UI was checked by hand. Fuzzing is not set up; property tests (proptest) cover audit canonical JSON, secret redaction and the injection scanner; the shell analyzer has example-based tests only.
 
 ## Platform limitations
 
