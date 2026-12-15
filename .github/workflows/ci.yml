@@ -102,3 +102,21 @@ jobs:
         run: cargo clippy --locked -p termquorum-desktop --all-targets -- -D warnings
       - name: Test (desktop bridge)
         run: cargo test --locked -p termquorum-desktop
+      # The macOS bundle gets an ad-hoc signature (signingIdentity "-"), not a
+      # Developer ID signature, and is not notarized. This checks that the
+      # bundle's signature is complete and valid; Gatekeeper is still expected
+      # to refuse it, and that result is printed but does not fail the job.
+      - name: Build the macOS app bundle
+        if: runner.os == 'macOS'
+        run: |
+          node ../../scripts/prepare-sidecars.mjs
+          npx tauri build --config src-tauri/tauri.bundle.conf.json --bundles app
+      - name: Verify the macOS app signature
+        if: runner.os == 'macOS'
+        working-directory: target/release/bundle/macos
+        run: |
+          codesign --verify --deep --strict --verbose=2 TermQuorum.app
+          codesign --display --verbose=2 TermQuorum.app 2>&1 | grep -E '^(Identifier|Signature|TeamIdentifier|Runtime)'
+          for bin in TermQuorum.app/Contents/MacOS/*; do codesign --verify --strict --verbose=2 "$bin"; done
+          echo "Gatekeeper assessment (expected to be rejected without a Developer ID and notarization):"
+          spctl --assess --type execute --verbose=2 TermQuorum.app || true
