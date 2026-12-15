@@ -25,7 +25,7 @@ Registry lookups were made with `cargo search`, the crates.io API and `npm view`
 | Vite | see `package-lock.json` | Frontend build | MIT |
 | Tailwind CSS | 4.x | Styling | MIT |
 | @xterm/xterm | 6.0.0 | Terminal renderer in the webview | MIT |
-| Vitest / Playwright | see `package-lock.json` | Frontend unit and browser tests | MIT / Apache-2.0 |
+| Vitest / Playwright | see `package-lock.json` | Frontend unit tests (Vitest); Playwright is installed for browser tests, none written yet in 0.1.0 | MIT / Apache-2.0 |
 
 Rule followed: stable releases only. Pre-release lines (Tauri 3 alphas, `russh-keys` betas) were excluded.
 
