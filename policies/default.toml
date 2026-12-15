@@ -1,0 +1,320 @@
+# TermQuorum QuorumGuard default policy.
+#
+# This file is evaluated deterministically. No AI model is consulted.
+# Copy it to your configuration directory as `policy.toml` to customize it;
+# `termquorum doctor` prints that path. Every change produces a new policy
+# version, which invalidates approvals granted under the previous version.
+#
+# Decisions: allow, deny, require_approval, require_independent_review,
+# require_sandbox_execution. TermQuorum 0.1.0 has no sandbox, so
+# require_sandbox_execution is enforced as a refusal that names the reason.
+
+version = "default-2026.12.1"
+
+[approval]
+# How long a pending approval stays valid.
+ttl_secs = 900
+# Strategy used for require_approval: single, two_independent, majority or role.
+approval_strategy = "single"
+# Strategy used for require_independent_review.
+independent_strategy = "two_independent"
+# Roles accepted when a strategy is "role".
+roles = ["owner"]
+
+# What each risk level means in each environment class. "ambiguous" applies
+# to shell strings with pipes, redirection, substitution, separators, nested
+# shells or interpreter one-liners, which cannot be fully analyzed.
+[environments.development]
+low = "allow"
+medium = "allow"
+high = "require_approval"
+critical = "require_independent_review"
+ambiguous = "require_approval"
+
+[environments.testing]
+low = "allow"
+medium = "allow"
+high = "require_approval"
+critical = "require_independent_review"
+ambiguous = "require_approval"
+
+[environments.staging]
+low = "allow"
+medium = "require_approval"
+high = "require_approval"
+critical = "require_independent_review"
+ambiguous = "require_approval"
+
+[environments.production]
+low = "allow"
+medium = "require_approval"
+high = "require_independent_review"
+critical = "deny"
+ambiguous = "deny"
+
+[environments.restricted]
+low = "require_approval"
+medium = "require_approval"
+high = "deny"
+critical = "deny"
+ambiguous = "deny"
+
+# Common aliases, mapped to the name the risk lists use. PowerShell aliases are
+# included because agents on Windows often emit them.
+[aliases]
+ls = "ls"
+gci = "get-childitem"
+dir = "get-childitem"
+gc = "get-content"
+type = "get-content"
+cat = "cat"
+del = "remove-item"
+erase = "remove-item"
+ri = "remove-item"
+rd = "remove-item"
+rmdir = "remove-item"
+rm = "rm"
+cpi = "copy-item"
+copy = "copy-item"
+mi = "move-item"
+move = "move-item"
+ni = "new-item"
+iex = "invoke-expression"
+iwr = "invoke-webrequest"
+irm = "invoke-restmethod"
+spps = "stop-process"
+sajb = "start-job"
+saps = "start-process"
+start = "start-process"
+ac = "add-content"
+gsv = "get-service"
+gps = "get-process"
+ps = "ps"
+
+[risk]
+# Risk for an executable that appears in no list below.
+default = "medium"
+# Risk floor when sudo, doas, su, runas, pkexec or gsudo wraps a command.
+privilege_escalation = "critical"
+# Risk floor when a request sets environment variables that change how
+# programs load code (LD_PRELOAD, DYLD_INSERT_LIBRARIES, PATH, NODE_OPTIONS,
+# PYTHONPATH and similar).
+loader_environment = "high"
+
+[risk.executables]
+low = [
+  "ls", "pwd", "cat", "head", "tail", "less", "more", "echo", "printf", "whoami", "hostname",
+  "date", "uname", "id", "which", "where", "tree", "stat", "file", "wc", "sort", "uniq", "diff",
+  "grep", "egrep", "rg", "findstr", "select-string", "jq", "true", "false", "test", "basename",
+  "dirname", "realpath", "readlink", "df", "du", "free", "uptime", "ver", "systeminfo", "git",
+  "get-childitem", "get-content", "get-location", "get-process", "get-service", "get-item",
+  "get-command", "get-date", "get-help", "test-path", "resolve-path", "measure-object",
+  "select-object", "where-object", "format-table", "format-list", "out-string", "write-output",
+  "write-host", "cargo-metadata",
+]
+medium = [
+  "cp", "mv", "mkdir", "touch", "ln", "tar", "zip", "unzip", "gzip", "gunzip", "sed", "awk",
+  "find", "xcopy", "robocopy", "copy-item", "move-item", "new-item", "set-content", "add-content",
+  "out-file", "rename-item", "expand-archive", "compress-archive",
+  "npm", "npx", "pnpm", "yarn", "pip", "pip3", "uv", "cargo", "rustc", "go", "make", "cmake",
+  "ninja", "msbuild", "dotnet", "mvn", "gradle", "python", "python3", "py", "node", "deno", "bun",
+  "ruby", "perl", "php", "java", "javac", "tsc", "eslint", "prettier", "pytest", "code",
+  "docker", "podman", "kubectl", "helm", "ssh", "scp", "sftp", "rsync", "curl", "wget",
+  "invoke-webrequest", "invoke-restmethod", "chmod", "chown", "icacls", "start-process",
+  "start-job", "tee", "tee-object", "export-csv", "gh", "az", "aws", "gcloud",
+]
+high = [
+  "rm", "remove-item", "unlink", "shred", "kill", "pkill", "killall", "taskkill", "stop-process",
+  "systemctl", "service", "net", "netsh", "reg", "schtasks", "crontab", "launchctl", "iptables",
+  "nft", "ufw", "firewall-cmd", "terraform", "pulumi", "psql", "mysql", "sqlcmd", "mongosh",
+  "redis-cli", "set-executionpolicy", "set-itemproperty", "remove-itemproperty", "new-service",
+  "set-service", "stop-service", "restart-service", "invoke-command", "enter-pssession",
+  "set-acl", "takeown", "chattr", "setfacl", "git-filter-repo", "sc",
+]
+critical = [
+  "dd", "mkfs", "mkfs.ext4", "mkfs.xfs", "mkfs.vfat", "fdisk", "parted", "diskpart", "format",
+  "format-volume", "clear-disk", "shutdown", "reboot", "halt", "poweroff", "restart-computer",
+  "stop-computer", "bcdedit", "vssadmin", "wevtutil", "clear-eventlog", "passwd", "useradd",
+  "userdel", "usermod", "new-localuser", "remove-localuser", "add-localgroupmember", "cipher",
+  "wipefs",
+]
+
+# Paths. Patterns are case-insensitive, use "/" for any separator, "*" for
+# any run of characters except a separator and "**" for any run including
+# separators.
+
+# Reading or touching these by any command escalates the risk.
+[[risk.paths]]
+id = "credential-files"
+risk = "high"
+reason = "touches a file that commonly holds credentials"
+any_access = true
+patterns = [
+  "**/.ssh/id_*", "**/.ssh/*.pem", "**/.aws/credentials", "**/.aws/config", "**/.azure/**",
+  "**/.config/gcloud/**", "**/.kube/config", "**/.docker/config.json", "**/.netrc", "**/_netrc",
+  "**/.git-credentials", "**/.config/gh/hosts.yml", "**/.npmrc", "**/.pypirc", "**/.env",
+  "**/.env.*", "*.pem", "**/*.pem", "*.pfx", "**/*.pfx", "*.p12", "**/*.p12", "**/*.key",
+  "**/termquorum/config/**", "**/termquorum/data/audit/**",
+]
+
+# Changing these with anything that is not read-only escalates the risk.
+[[risk.paths]]
+id = "system-locations"
+risk = "critical"
+reason = "changes a system location"
+any_access = false
+patterns = [
+  "/", "/*", "/etc/**", "/boot/**", "/usr/**", "/bin/**", "/sbin/**", "/lib/**", "/lib64/**",
+  "/var/lib/**", "/system/**", "/library/**", "c:", "c:/", "c:/*", "c:/windows/**",
+  "c:/program files/**", "c:/program files (x86)/**", "c:/programdata/**", "~", "~/", "$home",
+  "%userprofile%",
+]
+
+# Argument and command rules. A rule applies when the executable matches (an
+# empty list matches any executable) and:
+#   args_any: at least one argument matches at least one pattern;
+#   args_all: every pattern is matched by some argument;
+#   command:  the pattern matches the whole command line as one string.
+# Patterns are regular expressions (Rust regex syntax).
+
+[[risk.rules]]
+id = "recursive-force-delete"
+executables = ["rm", "remove-item"]
+args_any = ['^-[a-zA-Z]*[rR][a-zA-Z]*$', '^--recursive$', '(?i)^-recurse$']
+risk = "high"
+reason = "recursive delete"
+
+[[risk.rules]]
+id = "git-history-rewrite"
+executables = ["git"]
+command = '(?i)\bgit\s+(push\s.*(--force\b|--force-with-lease|\s-f\b|\s\+)|reset\s+--hard|clean\s+-[a-z]*f|filter-branch|rebase\b|branch\s+-D\b|tag\s+-d\b)'
+risk = "high"
+reason = "rewrites or discards git history or files"
+
+[[risk.rules]]
+id = "git-config-exec"
+executables = ["git"]
+args_any = ['^-c$', '^config$', '(?i)^--upload-pack', '(?i)^--receive-pack', '(?i)^--exec']
+risk = "high"
+reason = "git options that can make git run other programs"
+
+[[risk.rules]]
+id = "git-push"
+executables = ["git"]
+args_any = ['^push$']
+risk = "medium"
+reason = "publishes commits to a remote"
+
+[[risk.rules]]
+id = "package-publish"
+executables = ["npm", "pnpm", "yarn", "cargo", "twine", "gh", "dotnet"]
+args_any = ['^publish$', '^release$', '^nuget$']
+risk = "high"
+reason = "publishes a package or release"
+
+[[risk.rules]]
+id = "cluster-change"
+executables = ["kubectl", "helm"]
+args_any = ['^(delete|apply|patch|replace|scale|drain|cordon|uncordon|rollout|edit|create|set|uninstall|upgrade|install)$']
+risk = "high"
+reason = "changes cluster state"
+
+[[risk.rules]]
+id = "infrastructure-destroy"
+executables = ["terraform", "pulumi"]
+args_any = ['^(destroy|down)$']
+risk = "critical"
+reason = "destroys infrastructure"
+
+[[risk.rules]]
+id = "cloud-destructive"
+executables = ["aws", "az", "gcloud"]
+args_any = ['(?i)^(delete|remove|terminate|destroy|purge)', '(?i)-(delete|remove)$', '^rm$', '^rb$']
+risk = "high"
+reason = "deletes cloud resources"
+
+[[risk.rules]]
+id = "container-privileged"
+executables = ["docker", "podman"]
+args_any = ['^--privileged$', '^--pid=host$', '^--network=host$', '(?i)^-v=?/:/', '(?i)/var/run/docker\.sock']
+risk = "critical"
+reason = "container with host-level access"
+
+[[risk.rules]]
+id = "container-prune"
+executables = ["docker", "podman"]
+command = '(?i)\b(system\s+prune|volume\s+(rm|prune)|image\s+prune|rmi\b|rm\s+-f)'
+risk = "high"
+reason = "removes containers, images or volumes"
+
+[[risk.rules]]
+id = "sql-destructive"
+command = '(?i)\b(drop\s+(table|database|schema|user)|truncate\s+table|delete\s+from\s+\w+\s*(;|$|"|\x27))'
+risk = "critical"
+reason = "destructive SQL statement"
+
+[[risk.rules]]
+id = "world-writable"
+executables = ["chmod"]
+args_any = ['^0?777$', '^a\+w$', '^o\+w$']
+risk = "high"
+reason = "makes files writable by everyone"
+
+[[risk.rules]]
+id = "tls-or-host-verification-disabled"
+args_any = ['^(-k|--insecure)$', '(?i)StrictHostKeyChecking=no', '(?i)UserKnownHostsFile=/dev/null', '(?i)^-SkipCertificateCheck$', '(?i)^--no-check-certificate$', '(?i)^--trusted-host$']
+risk = "high"
+reason = "disables TLS certificate or SSH host verification"
+
+[[risk.rules]]
+id = "execution-policy-bypass"
+command = '(?i)(-executionpolicy\s+(bypass|unrestricted)|set-executionpolicy\s+(bypass|unrestricted))'
+risk = "high"
+reason = "weakens PowerShell execution policy"
+
+[[risk.rules]]
+id = "find-exec-or-delete"
+executables = ["find"]
+args_any = ['^-(exec|execdir|delete|ok)$']
+risk = "high"
+reason = "find that runs commands or deletes files"
+
+[[risk.rules]]
+id = "network-listener"
+executables = ["nc", "ncat", "netcat", "socat"]
+risk = "high"
+reason = "opens raw network connections or listeners"
+
+[[risk.rules]]
+id = "history-or-log-tampering"
+command = '(?i)(history\s+-c|clear-history|>\s*/var/log/|wevtutil\s+cl|clear-eventlog|unset\s+histfile)'
+risk = "critical"
+reason = "clears shell history or system logs"
+
+# Requests that are refused outright, whatever the environment.
+[[deny]]
+id = "disable-endpoint-protection"
+command = '(?i)(set-mppreference\s+.*-disable(realtimemonitoring|behaviormonitoring|ioavprotection)\s+(\$true|1)|add-mppreference\s+-exclusion|sc(\.exe)?\s+(stop|config)\s+windefend|systemctl\s+(stop|disable)\s+(apparmor|auditd|falcon-sensor))'
+reason = "disables endpoint protection or auditing"
+
+[[deny]]
+id = "uac-weakening"
+command = '(?i)(enablelua|consentpromptbehavioradmin|fodhelper|computerdefaults\.exe|eventvwr\.exe.*mscfile)'
+reason = "weakens or bypasses User Account Control"
+
+[[deny]]
+id = "termquorum-self-tamper"
+command = '(?i)(termquorum[/\\](config|data)[/\\]|reviewer\.key|audit\.key|ipc\.token|audit\.jsonl)'
+reason = "touches TermQuorum's own keys, tokens, policy or audit log"
+
+# Requests that should only run inside a sandbox. 0.1.0 has no sandbox, so
+# these are refused with the reason REQUIRE_SANDBOX_EXECUTION.
+[[sandbox]]
+id = "download-and-execute"
+command = '(?i)\b(curl|wget|invoke-webrequest|invoke-restmethod|iwr|irm)\b[^|;&]*\|\s*(sudo\s+)?(sh|bash|zsh|dash|ksh|python3?|perl|ruby|node|iex|invoke-expression|pwsh|powershell)\b'
+reason = "downloads code and executes it in one step"
+
+[[sandbox]]
+id = "encoded-powershell"
+command = '(?i)(^|\s)-(e|ec|enc|encodedcommand)\s+[a-z0-9+/=]{16,}'
+reason = "runs an encoded PowerShell command that cannot be reviewed"

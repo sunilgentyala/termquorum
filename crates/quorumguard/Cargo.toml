@@ -1,0 +1,33 @@
+[package]
+name = "termquorum-quorumguard"
+description = "Deterministic policy enforcement, risk classification and signed quorum approvals for agent execution in TermQuorum"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+regex.workspace = true
+shell-words.workspace = true
+sha2.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+termquorum-protocol.workspace = true
+termquorum-audit.workspace = true
+termquorum-privacy.workspace = true
+termquorum-credentials.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+proptest.workspace = true
