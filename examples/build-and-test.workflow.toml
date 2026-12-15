@@ -1,0 +1,24 @@
+# A two-step workflow: build, then test, each run as a registered agent
+# through QuorumGuard. Register the agent first:
+#   termquorum agent add builder --kind custom --allow cargo
+# then run:
+#   TERMQUORUM_AGENT_TOKEN_BUILDER=<token> termquorum workflow run examples/build-and-test.workflow.toml
+name = "build-and-test"
+description = "Build the workspace, then run its tests"
+
+[[step]]
+id = "build"
+agent = "builder"
+executable = "cargo"
+args = ["build", "--locked"]
+cwd = ".."
+timeout_secs = 1800
+
+[[step]]
+id = "test"
+agent = "builder"
+executable = "cargo"
+args = ["test", "--locked"]
+cwd = ".."
+needs = ["build"]
+timeout_secs = 1800

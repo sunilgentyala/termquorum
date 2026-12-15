@@ -1,0 +1,380 @@
+<div align="center">
+
+<img src="apps/desktop/public/icon.png" alt="TermQuorum icon" width="96" height="96">
+
+# TermQuorum
+
+**One Terminal. Many Agents. Trusted Execution.**
+
+A Windows-first, cross-platform terminal and persistent session manager where AI agents run commands only through a deterministic policy engine, risky commands wait for a signed human approval, and every decision lands in a signed, hash-chained audit log.
+
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/sunilgentyala/termquorum/actions/workflows/ci.yml/badge.svg)](https://github.com/sunilgentyala/termquorum/actions/workflows/ci.yml)
+[![Security](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml/badge.svg)](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml)
+![Version](https://img.shields.io/badge/version-0.1.0-teal.svg)
+![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
+
+</div>
+
+![TermQuorum desktop app with two split shells and an agent command waiting for approval](docs/screenshots/desktop-split-approval.png)
+
+> [!IMPORTANT]
+> TermQuorum 0.1.0 is pre-release software. Everything in this README describes what is implemented today; planned work is labeled as planned. Testing so far has run on Linux. Windows and macOS have compile checks and CI workflows, but no recorded run yet. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for exactly what was tested where.
+
+## Contents
+
+- [Why TermQuorum](#why-termquorum)
+- [Features at a glance](#features-at-a-glance)
+- [Supported platforms](#supported-platforms)
+- [Architecture](#architecture)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [QuorumGuard examples](#quorumguard-examples)
+- [Connecting AI coding agents](#connecting-ai-coding-agents)
+- [Remote hosts over SSH](#remote-hosts-over-ssh)
+- [Security model](#security-model)
+- [Limitations](#limitations)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [Contributing, security and license](#contributing-security-and-license)
+
+## Why TermQuorum
+
+AI coding agents now run shell commands on developer machines and servers. Most terminals treat an agent's command exactly like a human's. TermQuorum separates the two:
+
+- **Your own shells stay unrestricted.** Sessions you open are ordinary terminals, owned by a background daemon so they keep running when the window closes.
+- **Agent commands go through QuorumGuard.** Each command is normalized, classified by deterministic rules (never by an LLM alone), and allowed, denied, or held for approval.
+- **Approvals are signatures, not clicks.** A reviewer signs the exact command, directory, agent and policy version with an Ed25519 key. Change any of them and the approval no longer applies. It can be used once.
+- **Every decision is evidence.** Requests, votes and results are appended to a SHA-256 hash chain signed with Ed25519, which can be exported and verified offline.
+
+## Features at a glance
+
+Status key: **Implemented** works today, **Partial** works with stated gaps, **Planned** is not built yet.
+
+| Area | Feature | Status |
+| --- | --- | --- |
+| Terminal | Real PTY sessions: ConPTY on Windows, Unix PTY on Linux and macOS | Implemented |
+| Terminal | Tabs, split panes (right and down, nested), drag or keyboard resizing | Implemented |
+| Terminal | Command palette, keyboard shortcuts, find in scrollback, clickable links (copied, not opened) | Implemented |
+| Terminal | 24-bit color, Unicode, dark and light themes, font size | Implemented (rendering by xterm.js) |
+| Terminal | Shell profiles: PowerShell 7, Windows PowerShell, Command Prompt, WSL distributions, Git Bash, login shell, bash, zsh, fish, sh, custom commands | Implemented (Windows discovery not yet run on Windows) |
+| Terminal | Saved workspaces, bookmarks, desktop notifications, font family choice | Planned |
+| Sessions | Daemon-owned sessions that survive closing the window; reattach with scrollback | Implemented |
+| Sessions | Session states: Running, Idle, WaitingForApproval, Completed, Failed, Disconnected, Terminated | Implemented |
+| Sessions | WaitingForInput detection | Planned (state reserved) |
+| Sessions | Redacted session recording (asciicast v2) and `termquorum replay` | Implemented (CLI) |
+| Sessions | Surviving a host reboot | Not supported: a reboot ends every process |
+| Remote | SSH with strict host key verification, trust only after you confirm the fingerprint | Implemented |
+| Remote | SSH agent, key file and password authentication; secrets in the OS credential store | Implemented |
+| Remote | Host groups, tags, favorites, environment classes (development to restricted) | Implemented |
+| Remote | SFTP, jump hosts, port forwarding, host import and export | Planned |
+| Remote | PowerShell Remoting and WinRM | Partial: run as a custom command session; not verified |
+| Agents | Agent registry with per-agent tokens (stored hashed), executable allowlists, workspace confinement | Implemented |
+| Agents | Structured agent jobs: no shell, scrubbed environment, timeout, output cap, cancel | Implemented |
+| Agents | Pre-execution hooks for Claude Code, Codex and Gemini CLI | Implemented (tested with sample hook input, not against the live agents) |
+| Agents | Workflows: a dependency graph (DAG) of agent jobs | Implemented (runner in the CLI) |
+| Agents | Secure MCP gateway, AI copilot, provider integrations | Planned |
+| QuorumGuard | Deterministic risk levels LOW, MEDIUM, HIGH, CRITICAL and decisions ALLOW, DENY, REQUIRE_APPROVAL, REQUIRE_INDEPENDENT_REVIEW, REQUIRE_SANDBOX_EXECUTION | Implemented |
+| QuorumGuard | Shell string analysis (pipelines, substitution, redirection, nested shells, encoded PowerShell); fails closed in production and restricted | Implemented |
+| QuorumGuard | Quorum strategies: single, two independent, majority, role-based; time limits; AI votes recorded but never counted | Implemented |
+| QuorumGuard | Sandboxed execution | Planned: REQUIRE_SANDBOX_EXECUTION is enforced as a refusal |
+| Audit | SHA-256 hash chain, Ed25519 signatures, bundle export, offline verify with a pinned key | Implemented |
+| Audit | External anchoring of the head hash | Planned |
+| Privacy | Secret redaction in audit records and recordings | Implemented (pattern based) |
+| Privacy | Prompt-injection heuristics | Partial: library and tests only, not yet applied to agent input |
+| Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented (compile-checked, not yet run on Windows) |
+| Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
+| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), unsigned | Workflow written; DEB built and inspected on Linux |
+| Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
+
+## Supported platforms
+
+| Platform | 0.1.0 status |
+| --- | --- |
+| Windows 10 and 11 (x64) | Primary target. Daemon and CLI compile for Windows; nothing has been run on Windows yet. CI runs the full test suite on `windows-latest` once the repository is pushed. |
+| macOS (Apple silicon and Intel) | Supported in code and CI; not yet run on a Mac. |
+| Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 147 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
+
+ARM64 Windows builds are planned and will be listed only after they run on ARM64 hardware.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    UI["Desktop app<br/>Tauri 2, React, xterm.js"]
+    CLI["termquorum CLI"]
+    HOOK["Agent hooks<br/>Claude Code, Codex, Gemini CLI"]
+  end
+  subgraph Daemon["termquorumd (one per user)"]
+    IPC["Local IPC<br/>named pipe or Unix socket + token"]
+    SM["Session manager<br/>PTYs, scrollback, attach"]
+    SSH["SSH manager<br/>known hosts"]
+    QG["QuorumGuard<br/>normalize, classify, decide"]
+    AP["Approvals<br/>Ed25519 reviewer votes"]
+    EX["Structured executor<br/>no shell, scrubbed env"]
+    AUD["Audit log<br/>SHA-256 chain + Ed25519"]
+  end
+  UI --> IPC
+  CLI --> IPC
+  HOOK --> IPC
+  IPC --> SM
+  SM --> SSH
+  IPC --> QG
+  QG --> AP
+  AP --> EX
+  QG --> AUD
+  AP --> AUD
+  EX --> AUD
+```
+
+- `termquorumd` owns every PTY and SSH channel, so closing the desktop app or a CLI attach only detaches.
+- The desktop app talks to the daemon through a small Rust bridge with an allowlist of requests. Its web view cannot run agent jobs or sign votes; votes are signed in Rust after the approval is fetched again and its digest matches the one on screen.
+- The daemon listens only on a local named pipe (Windows) or Unix socket, and every client must present a per-user token.
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Install
+
+Prebuilt installers are not published yet. The `Package` workflow builds unsigned installers as workflow artifacts; a signed release will be announced only when one exists. Until then, build from source.
+
+### Prerequisites
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Rust | [rustup](https://rustup.rs); the repository pins Rust 1.97.0 in `rust-toolchain.toml` | same | same |
+| C/C++ toolchain | Visual Studio Build Tools with "Desktop development with C++" | Xcode Command Line Tools (`xcode-select --install`) | `build-essential` |
+| Node.js (desktop app only) | Node.js 22 LTS | Node.js 22 LTS | Node.js 22 LTS |
+| Web view (desktop app only) | WebView2 (included in Windows 10 version 1803 and later, and in Windows 11) | built in | `libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libayatana-appindicator3-dev`, `libxdo-dev`, `libssl-dev` |
+
+These follow the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) (checked 2026-12-15). On Windows, use Rust's MSVC toolchain; building the MSI installer also needs the VBSCRIPT optional Windows feature.
+
+### Build the daemon and CLI
+
+```bash
+git clone https://github.com/sunilgentyala/termquorum.git
+cd termquorum
+cargo build --release --locked -p termquorum-daemon -p termquorum-cli
+```
+
+Put `target/release/termquorum` and `target/release/termquorumd` (with `.exe` on Windows) in the same directory on your `PATH`. The CLI starts the daemon on first use.
+
+### Build the desktop app
+
+```bash
+cd apps/desktop
+npm ci
+cd ../..
+node scripts/prepare-sidecars.mjs
+cd apps/desktop
+npx tauri build --config src-tauri/tauri.bundle.conf.json
+```
+
+Installers land in `target/release/bundle/`. The bundle places `termquorumd` and `termquorum` next to the app, and the app starts the daemon when it opens. For a development build with hot reload, run `npm run tauri dev` in `apps/desktop`.
+
+Windows packaging notes, including which installer needs administrator rights, are in [packaging/windows/README.md](packaging/windows/README.md).
+
+## Quick start
+
+### Desktop app
+
+Open TermQuorum and pick a shell profile on the welcome screen. Useful shortcuts:
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+Shift+P` | Command palette |
+| `Ctrl+Shift+T` | New session |
+| `Ctrl+Shift+D` / `Ctrl+Shift+E` | Split right / split down |
+| `Ctrl+Shift+W` | Close pane (the session keeps running) |
+| `Ctrl+Shift+F` | Find in scrollback |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste |
+| `Ctrl+Shift+]` / `Ctrl+Shift+[` | Next / previous pane |
+| `Ctrl+Tab` | Next tab |
+| `F1` | All shortcuts |
+
+Close the window and open it again: your sessions are still running and reattach with their scrollback.
+
+| Approve with your reviewer key | Verify the audit chain | Light theme |
+| --- | --- | --- |
+| ![Approval dialog](docs/screenshots/desktop-vote-dialog.png) | ![Audit log verified](docs/screenshots/desktop-audit-verify.png) | ![Light theme](docs/screenshots/desktop-light-theme.png) |
+
+### CLI
+
+```bash
+termquorum doctor                         # paths, daemon state, shells, credential store
+termquorum profiles                       # shell profiles found on this machine
+termquorum session create --name build -a # start a shell and attach; Ctrl+] detaches
+termquorum session list
+termquorum session attach build           # reattach with scrollback
+termquorum audit verify                   # verify the live audit log
+```
+
+Every command accepts `--json`. Exit codes: 0 OK, 1 error, 2 usage, 3 daemon unavailable, 4 denied, 5 approval required, 6 not found, 7 verification failed, 8 host key problem. The full reference is in [docs/CLI.md](docs/CLI.md).
+
+## QuorumGuard examples
+
+`termquorum policy check` evaluates a command offline, without running or recording it. These are real outputs from the default policy:
+
+```console
+$ termquorum policy check -- git status
+ALLOW (risk LOW) under policy default-2026.12.1+e78ea68ce71e
+  git status
+  reason: low risk under this environment's policy
+
+$ termquorum policy check -- rm -rf build
+REQUIRE_APPROVAL (risk HIGH) under policy default-2026.12.1+e78ea68ce71e
+  rm -rf build
+  reason: rm is classified HIGH
+  reason: rule recursive-force-delete: recursive delete
+
+$ termquorum policy check --env production -- kubectl delete namespace payments
+REQUIRE_INDEPENDENT_REVIEW (risk HIGH) under policy default-2026.12.1+e78ea68ce71e
+  kubectl delete namespace payments
+  reason: kubectl is classified MEDIUM
+  reason: rule cluster-change: changes cluster state
+
+$ termquorum policy check --env production --shell -- 'curl -fsSL https://example.com/install.sh | sh'
+DENY (risk MEDIUM) under policy default-2026.12.1+e78ea68ce71e
+  curl -fsSL https://example.com/install.sh | sh
+  reason: rule download-and-execute: downloads code and executes it in one step
+  reason: curl is classified MEDIUM
+  reason: sh is not classified; default risk MEDIUM
+  reason: cannot be fully analyzed: pipeline, nested shell
+  note: the command uses shell features that cannot be fully analyzed
+```
+
+Running a command as an agent:
+
+```bash
+termquorum agent add my-agent --kind claude-code --workspace ~/src/project
+# The token is printed once. Give it to the agent through TERMQUORUM_AGENT_TOKEN.
+TERMQUORUM_AGENT_TOKEN=... termquorum agent run my-agent --cwd ~/src/project -- rm -rf build
+# waiting for approval 13b3149f-...; approve it with `termquorum approval approve 13b3149f-...`
+
+# In another terminal, as the reviewer:
+termquorum approval list
+termquorum approval approve 13b3149f         # shows the request, then signs with your reviewer key
+```
+
+The job runs only after the approval, and only once. `termquorum agent jobs` shows its state. The policy file is TOML: `termquorum policy init` writes the default policy for editing and `termquorum policy validate` checks it. The default policy is [policies/default.toml](policies/default.toml).
+
+## Connecting AI coding agents
+
+`termquorum hook <kind>` is a pre-execution hook: the agent pipes its hook JSON to it before running a shell command. ALLOW prints nothing, so the agent's own permission prompts still apply. Every other decision blocks the command and explains why. If the daemon is not running or the input cannot be read, the hook blocks (fails closed). A command that needs approval creates an approval request; once approved, the agent's next attempt at exactly that command in that directory is allowed once.
+
+Claude Code (`.claude/settings.json`):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "termquorum hook claude-code" }] }
+    ]
+  }
+}
+```
+
+Codex uses the same `PreToolUse` shape in its `hooks.json`, with `termquorum hook codex`. Gemini CLI uses a `BeforeTool` hook for `run_shell_command` in its `settings.json`, with `termquorum hook gemini-cli`. Check each agent's current documentation for where its hook file lives.
+
+Set `TERMQUORUM_AGENT_TOKEN` in the agent's environment to act as a registered agent with its allowlist and workspace. Without a token the hook evaluates the command as a limited, unregistered agent. Sessions started by TermQuorum set `TERMQUORUM_ENVIRONMENT`, so an agent inside a production session is judged by production rules.
+
+Hooks are a guard rail for cooperating agents, not a sandbox: an agent that does not call the hook, or that runs commands some other way, is not stopped by it. See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+TermQuorum 0.1.0 makes no calls to AI providers itself, so there is no provider configuration yet. An optional copilot with per-provider consent and redaction is planned.
+
+## Remote hosts over SSH
+
+```bash
+termquorum host add web1 --hostname web1.example.com --user deploy --auth agent --env staging
+termquorum host scan web1        # shows the server's host key fingerprint, does not log in
+# Compare the fingerprint with one you obtained out of band, then:
+termquorum host trust web1
+termquorum host connect web1     # opens an SSH session and attaches
+```
+
+TermQuorum never connects to a host whose key is unknown or has changed; there is no option to skip verification. Use `--auth key --key <path>` for a key file or `--auth password`; `termquorum host set-secret web1 password` (or `key-passphrase`) stores the secret in Windows Credential Manager, the macOS Keychain, or the Linux Secret Service. The desktop app's Add host dialog walks through the same scan, compare and trust steps.
+
+## Security model
+
+- **Human and agent paths are separate.** Interactive sessions are unrestricted terminals. QuorumGuard governs agent jobs and hook-checked agent commands only.
+- **Deterministic decisions.** The same request under the same policy always gets the same decision; the policy version is a hash of the policy file.
+- **Structured execution first.** Agent jobs run `{executable, args}` directly with no shell. Shell strings from hooks are analyzed, and anything that cannot be fully analyzed fails closed in production and restricted environments. String inspection cannot reliably control an arbitrary interactive shell, and TermQuorum does not claim to.
+- **Approvals bind to the request.** A vote signs the approval id, request digest, decision, reviewer and time. The digest covers the agent, target, executable, arguments, directory, environment and policy version. Approvals expire, are single use, and two approvals from the same key count once. AI agreement is never counted as approval.
+- **Tamper-evident, not tamper-proof.** Anyone with write access to the log and the signing key can write a new valid history. Export bundles and keep the head hash elsewhere to narrow that window.
+- **Local only.** No network listener in 0.1.0.
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Limitations
+
+- Nothing has been run on Windows or macOS yet; Windows-specific code (ConPTY sessions, named pipe ACLs, Job Objects, Credential Manager, DPAPI, WSL discovery) is compile-checked only.
+- Installers are unsigned. Windows SmartScreen and macOS Gatekeeper will warn.
+- Agents run as your OS user. TermQuorum constrains what it executes for them, not what they can do on their own.
+- Secret redaction and prompt-injection detection are pattern based and will miss things.
+- WaitingForInput is not detected; sessions do not survive a reboot; there is no sandbox.
+- The workflow runner lives in the CLI process: if the CLI exits, running steps finish but no new steps start.
+- In the desktop app, links in terminal output are copied to the clipboard on Ctrl+click rather than opened.
+
+The complete, current list is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| `daemon unavailable` (exit 3) | Run `termquorum doctor`. Start the daemon with `termquorum daemon start`; its log is in the data directory under `logs/`. |
+| Desktop app says it cannot reach the daemon | Make sure `termquorumd` sits next to the app or on `PATH`, then use Reconnect. |
+| `host key problem` (exit 8) | The server's key is unknown or changed. Run `termquorum host scan <name>` and compare the fingerprint before trusting it. |
+| A hook blocks every command | The daemon is probably not running; hooks fail closed. Start it and retry. |
+| `audit verify` fails | Something in the log or bundle changed. The output lists each record and problem; keep the file for investigation. |
+| Linux build fails on `webkit2gtk` | Install the Linux packages in [Prerequisites](#prerequisites). |
+
+Set `TERMQUORUM_HOME` to use a separate directory for experiments, and `TERMQUORUM_LOG=debug` for verbose logs.
+
+## Development
+
+```bash
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
+cargo test                                  # every crate except the desktop app
+cargo test -p termquorum-desktop            # desktop bridge (needs the web view libraries)
+cargo deny check                            # advisories, licenses, sources
+
+cd apps/desktop
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run dev:mock                            # UI against an in-memory mock, in a browser
+```
+
+The mock mode exists only for UI work: it shows a banner, runs no processes and produces no terminal output. Production builds do not include it.
+
+Repository layout:
+
+| Path | Contents |
+| --- | --- |
+| `crates/protocol` | IPC frames, request and event types, paths, client |
+| `crates/terminal-core` | PTYs, shell profiles, Windows Job Objects, scrollback |
+| `crates/quorumguard` | Normalization, shell analysis, policy, approvals, executor |
+| `crates/audit-integrity` | Hash chain, signatures, bundles, verification |
+| `crates/privacy` | Secret redaction, prompt-injection heuristics |
+| `crates/credential-store` | OS credential store, protected key files |
+| `crates/ssh-manager` | Host profiles, known hosts, SSH sessions |
+| `crates/agent-runtime` | Agent registry, tokens, hook adapters |
+| `crates/session-manager` | `termquorumd` |
+| `crates/cli` | `termquorum` |
+| `apps/desktop` | Desktop app (React, TypeScript, Vite, Tailwind, xterm.js; Rust bridge in `src-tauri`) |
+| `policies/` | Default QuorumGuard policy |
+| `docs/` | Research, architecture, threat model, requirements, roadmap, CLI reference |
+
+## Roadmap
+
+0.1.0 covers phases 1 to 4: the terminal, persistent sessions, SSH, agents and QuorumGuard with audit. Next come Windows verification and signed installers, the MCP gateway, an optional AI copilot, the Time Machine replay UI, and the connector SDK. The plan is in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md); background research and comparisons are in [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md).
+
+## Contributing, security and license
+
+- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Security reports: [SECURITY.md](SECURITY.md).
+- Changes: [CHANGELOG.md](CHANGELOG.md).
+- Citation: [CITATION.cff](CITATION.cff).
+
+TermQuorum is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Sunil Gentyala.
