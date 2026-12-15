@@ -183,7 +183,7 @@ footer .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 <section>
   <div class="wrap">
     <div class="grid g4">
-      <div class="card stat"><b>147</b><span>Rust tests, plus 11 desktop UI tests</span></div>
+      <div class="card stat"><b>154</b><span>Rust tests, plus 11 desktop UI tests</span></div>
       <div class="card stat"><b>5</b><span>policy decisions, from ALLOW to sandbox required</span></div>
       <div class="card stat"><b>4</b><span>risk levels, set by deterministic rules, never by an LLM alone</span></div>
       <div class="card stat"><b>0</b><span>network listeners and telemetry calls in 0.1.0</span></div>
@@ -316,13 +316,13 @@ npx tauri build --config src-tauri/tauri.bundle.conf.json</pre></li>
       <table>
         <thead><tr><th>Platform</th><th>Automated tests (CI)</th><th>Used by hand</th></tr></thead>
         <tbody>
-          <tr><td>Linux</td><td>Build, lint and 147 Rust tests pass; desktop app builds</td><td>Yes: shells, splits, approvals, audit, reattach</td></tr>
-          <tr><td>macOS</td><td>Build, lint and tests pass; desktop app builds</td><td>Not yet</td></tr>
-          <tr><td>Windows 10 and 11</td><td>Build, lint and tests run in CI</td><td>Not yet</td></tr>
+          <tr><td>Linux</td><td>Build, lint and 150 Rust tests pass; desktop app builds</td><td>Yes: shells, splits, approvals, audit, reattach</td></tr>
+          <tr><td>macOS</td><td>Build, lint and 150 Rust tests pass; app bundle builds and passes a strict signature check</td><td>Tests run and the app launched on an Apple silicon Mac; not yet used day to day</td></tr>
+          <tr><td>Windows 10 and 11</td><td>Build, lint and 124 Rust tests pass, including Windows-only terminal input tests</td><td>CLI sessions on a Windows 11 PC; the bugs it found are fixed; desktop app not yet used by hand</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="note" style="margin-top:18px">Known limits: agents run as your OS user, so hooks only guard agents that call them; the audit log is tamper-evident, not tamper-proof; secret and injection detection is pattern based; installers are unsigned; there is no sandbox yet.</div>
+    <div class="note" style="margin-top:18px">Known limits: agents run as your OS user, so hooks only guard agents that call them; the audit log is tamper-evident, not tamper-proof; secret and injection detection is pattern based; installers have no publisher signature; there is no sandbox yet.</div>
   </div>
 </section>
 

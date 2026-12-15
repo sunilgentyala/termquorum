@@ -6,7 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [0.1.0] (not yet released)
 
-First version. Testing so far ran on Linux only; see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+First version. CI passes on Windows, macOS and Linux; see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what was tested where.
 
 ### Added
 
@@ -19,5 +19,15 @@ First version. Testing so far ran on Linux only; see [DEVELOPMENT_STATUS.md](DEV
 - Signed quorum approvals with Ed25519 reviewer keys, single use, expiry and request binding.
 - Signed, SHA-256 hash-chained audit log with export and offline verification.
 - `termquorum` CLI covering sessions, hosts, agents, workflows, policy, approvals, reviewers, audit, hooks and replay, with JSON output and exit codes.
-- CI for Windows, macOS and Linux; dependency, license, secret and CodeQL scanning; SBOM; unsigned installer packaging workflow.
+- CI for Windows, macOS and Linux; dependency, license, secret and CodeQL scanning; SBOM; an installer packaging workflow (no publisher signature).
 - Documentation: research, architecture, threat model, requirements, roadmap, CLI reference.
+
+### Fixed before release
+
+- Windows: the first key typed in a new session was lost.
+- Windows: Ctrl+C did not stop commands in sessions started by a daemon that the CLI or desktop app launched.
+- Windows: Ctrl+] did not detach from `termquorum session attach` in Windows Terminal.
+- Windows: `termquorum daemon start` hung when its output was piped.
+- Windows: recovering a torn final audit record failed with "Access is denied".
+- Windows: the default policy version depended on the checkout's line endings.
+- macOS: the app bundle's signature was incomplete and failed `codesign --verify --deep --strict`; the bundle is now signed ad hoc.

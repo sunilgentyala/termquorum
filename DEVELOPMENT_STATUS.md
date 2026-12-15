@@ -9,16 +9,29 @@ This file says exactly what works, what was tested where, and what is missing. I
 | Platform | What ran | Result |
 | --- | --- | --- |
 | Linux x86_64 (Ubuntu 24.04, cloud container) | Full Rust test suite, UI tests, lint and type checks, `cargo deny`, a release build of the Linux `.deb`, and the desktop app driven by hand under a virtual display | Passed (details below) |
-| Windows | `cargo check` of the daemon and CLI for the `x86_64-pc-windows-gnu` target, from Linux | Compiles. Nothing has run on Windows yet. |
-| macOS | Nothing yet | Not tested |
+| Windows 11 Pro x64 (10.0.26300), the maintainer's PC, commit `94b4960` | Rust tests, release build, UI tests, NSIS installer build, and the CLI used by hand to attach to sessions | 115 Rust tests and 11 UI tests passed; the installer built. Hand use found three input bugs, fixed in `bf68159` (see below). The desktop app was not run by hand. |
+| macOS 27.2.1 on Apple silicon (arm64), the maintainer's Mac mini, commit `ea03ae7` | Rust tests, UI tests, app bundle build and launch, `codesign` and Gatekeeper checks | 147 Rust tests and 11 UI tests passed; the app built and launched. The bundle failed `codesign --verify --deep --strict`; fixed in `1ab17bf` (see below). |
+| GitHub Actions: `ubuntu-latest`, `windows-latest`, `macos-latest`, commit `bf68159` | Format, clippy, Rust tests, desktop lint, type check, UI tests and bridge tests on all three; macOS also builds the app bundle and verifies its signature | All jobs passed: 150 Rust tests on Linux and macOS, 124 on Windows, plus 4 desktop bridge tests and 11 UI tests on each |
 
-The CI workflows run the full suite on `windows-latest`, `macos-latest` and `ubuntu-latest`, but they have not run yet because the repository has not been pushed. Until they do, TermQuorum must not be described as working on Windows or macOS.
+The fixes below were made after the Windows PC and Mac mini runs and are covered by CI, but have not yet been re-checked by hand on those two machines.
 
-## Test results (Linux, 2026-12-15)
+### Found on real hardware and fixed
+
+- **Windows: first key lost.** Typing `ping` in a new session ran `ing`. ConPTY asks the terminal for the cursor position when a session starts and waits for the answer; with no terminal attached yet, it consumed the first key. The daemon now answers that first request itself (fixed in `bf68159`; Windows test `first_keystrokes_reach_cmd`).
+- **Windows: Ctrl+C did not stop commands** such as `ping -t`. The CLI and the desktop app started the daemon with `CREATE_NEW_PROCESS_GROUP`, which turns off Ctrl+C for the daemon and every shell it starts. The flag is gone, and the PTY layer turns Ctrl+C handling back on before it starts a shell (`bf68159`; Windows test `ctrl_c_stops_a_running_command`).
+- **Windows: Ctrl+] did not detach** from `termquorum session attach`. ConPTY's request for "win32-input-mode" reached Windows Terminal, which then sent keys as escape sequences. The daemon now removes that request from session output (`bf68159`; Windows test `win32_input_mode_request_is_not_passed_on`).
+- **Windows: `termquorum daemon start | Out-Null` hung** until the daemon stopped, because the daemon inherited the CLI's piped standard handles. They are now made non-inheritable while the daemon starts (`bf68159`; no automated test yet).
+- **Windows: torn audit record recovery failed** with "Access is denied", because an append-only file handle cannot be truncated on Windows (found by CI; fixed in `ea03ae7`).
+- **Windows: the default policy version changed** when Git checked files out with CRLF line endings. The version hash now reads CRLF as LF, and `.gitattributes` checks text out with LF everywhere (found by CI; fixed in `94b4960`).
+- **macOS: the app bundle's signature was incomplete.** Only the executables carried the linker's automatic ad-hoc signature, so `codesign --verify --deep --strict` failed. The bundle is now signed ad hoc (`signingIdentity` `"-"`) and CI verifies it strictly (`1ab17bf`). This is an ad-hoc signature, not a Developer ID signature, and the app is not notarized, so Gatekeeper still rejects it; CI prints that result.
+
+The three Windows input tests pass with the fixes in CI. They were not run against the code before the fixes, so they have not been shown to fail on the old behavior.
+
+## Test results (Linux, 2026-12-15, commit `bf68159`)
 
 | Suite | Result |
 | --- | --- |
-| `cargo test --workspace --locked` | 147 passed, 0 failed, 0 ignored |
+| `cargo test --workspace --locked` | 154 passed, 0 failed, 0 ignored |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Clean |
 | `cargo fmt --all --check` | Clean |
 | `cargo deny check` (advisories, bans, licenses, sources) | Clean, with three documented advisory exceptions in `deny.toml` |
@@ -26,7 +39,9 @@ The CI workflows run the full suite on `windows-latest`, `macos-latest` and `ubu
 | `npm run build` (Vite production build) | Succeeded |
 | `tauri build` for Linux | Produced `TermQuorum_0.1.0_amd64.deb` with the app, `termquorumd` and `termquorum` |
 
-The 147 Rust tests break down as: QuorumGuard 51 (engine rules, shell analysis, approvals), audit 19 (including 13 tamper tests), terminal core 14, privacy 12, CLI 8, daemon 6, credentials 4, desktop bridge 4, agents 17 (including 7 executor tests), protocol 8, SSH 4. The two SSH end-to-end tests ran against a real OpenSSH server on a loopback port and passed (they skip only when `sshd` is missing, and did not skip here).
+The 154 Rust tests break down as: QuorumGuard 52 (engine rules, shell analysis, approvals), audit 19 (including 13 tamper tests), terminal core 20, privacy 12, CLI 8, daemon 6, credentials 4, desktop bridge 4, agents 17 (including 7 executor tests), protocol 8, SSH 4. The two SSH end-to-end tests ran against a real OpenSSH server on a loopback port and passed (they skip only when `sshd` is missing, and did not skip here). Plain `cargo test` runs 150, because the desktop crate is not a default workspace member; its 4 bridge tests run with `--workspace` or `-p termquorum-desktop`.
+
+On Windows, 29 tests that need Unix (PTY round trips, the daemon and CLI end-to-end tests, the agent executor tests and the SSH tests) are not compiled, and 3 Windows-only PTY tests run instead. Porting those integration tests to Windows is a next task.
 
 ### Checked by hand on Linux
 
@@ -45,8 +60,8 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 | Criterion | Status |
 | --- | --- |
-| Working Windows desktop application | Built for Linux and exercised there. The Windows build runs in CI once pushed; not yet run on Windows. |
-| Actual PowerShell and Command Prompt sessions | Implemented (profile discovery and ConPTY through `portable-pty`); not yet run on Windows. |
+| Working Windows desktop application | Builds and passes its tests on Windows in CI, and the NSIS installer built on a Windows 11 PC. Not yet used by hand on Windows. |
+| Actual PowerShell and Command Prompt sessions | Implemented (ConPTY through `portable-pty`). Used through the CLI on a Windows 11 PC, which found the input bugs listed above; Command Prompt sessions are exercised by Windows CI tests. |
 | Multiple tabs and split panes | Done (Linux) |
 | Session creation and termination | Done (Linux) |
 | Reattachment after client disconnect | Done (Linux) |
@@ -56,7 +71,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 | Basic deterministic QuorumGuard | Done |
 | Human approval for restricted operations | Done |
 | Verifiable audit records | Done |
-| Automated Windows build | Workflow written; has not run |
+| Automated Windows build | Done: CI builds and tests on `windows-latest` |
 | Reproducible tests | Done: locked dependencies, `--locked` builds, isolated test homes |
 | Installation documentation | Done (build from source; installers unpublished) |
 | Honest feature and limitation matrix | README and this file |
@@ -67,12 +82,12 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 - Phase 2: daemon, IPC, sessions, reattach, split panes, SSH.
 - Phase 3: agent registry, structured jobs, hooks, workflows.
 - Phase 4: QuorumGuard, approvals, executor, audit chain.
-- CI, security scanning and packaging workflows (not yet run).
+- CI and security scanning workflows, passing on Windows, macOS and Linux. The packaging workflow has not run.
 
 ## In progress
 
-- First run of CI on GitHub, which needs an authorized push.
-- Testing on a Windows PC and a Mac.
+- Re-checking the Windows input fixes and the macOS signature on the maintainer's PC and Mac mini.
+- Using the desktop app by hand on Windows and macOS.
 
 ## Planned
 
@@ -98,9 +113,9 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 ## Platform limitations
 
-- Windows-specific code paths (named pipe ACL, Job Objects, DPAPI, Credential Manager, WSL and Git Bash discovery, ConPTY) compile but have never run.
+- Windows-specific code paths now run in CI and on one Windows 11 PC, but named pipe access from a second user account, DPAPI, Credential Manager, WSL and Git Bash discovery have not been exercised.
 - The NSIS installer installs per user without administrator rights; the MSI installs per machine and needs administrator rights.
-- Installers are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn.
+- Installers are not signed with a publisher certificate. The macOS app has an ad-hoc signature only and is not notarized, so Gatekeeper rejects it; Windows SmartScreen will warn.
 - Sessions do not survive a reboot or a daemon stop.
 
 ## Security limitations
@@ -113,9 +128,9 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 ## Next tasks
 
-1. Push to GitHub (after the maintainer's approval) and get CI green on Windows, macOS and Linux.
-2. Build and test on a Windows 11 PC: PowerShell 7, Windows PowerShell, Command Prompt, WSL, Git Bash, Credential Manager, named pipe access from a second user account.
-3. Build and test on a Mac.
+1. Re-check on the Windows 11 PC: Ctrl+C, Ctrl+], the first typed key, and `daemon start` in a pipe; then use the desktop app with PowerShell 7, Windows PowerShell, Command Prompt, WSL and Git Bash, plus Credential Manager and named pipe access from a second user account.
+2. Re-check the app signature on the Mac mini and use the desktop app by hand there.
+3. Port the Unix-only integration tests (daemon, CLI, executor, PTY) to Windows.
 4. Record the results here, then decide on signed installers.
 
 ## GitHub repository topics

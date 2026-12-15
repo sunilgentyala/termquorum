@@ -19,7 +19,7 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 ![TermQuorum desktop app with two split shells and an agent command waiting for approval](docs/screenshots/desktop-split-approval.png)
 
 > [!IMPORTANT]
-> TermQuorum 0.1.0 is pre-release software. Everything in this README describes what is implemented today; planned work is labeled as planned. Testing so far has run on Linux. Windows and macOS have compile checks and CI workflows, but no recorded run yet. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for exactly what was tested where.
+> TermQuorum 0.1.0 is pre-release software. Everything in this README describes what is implemented today; planned work is labeled as planned. CI passes on Windows, macOS and Linux, and it has been tested on a Windows 11 PC and an Apple silicon Mac; the desktop app has been used by hand only on Linux so far. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for exactly what was tested where.
 
 ## Contents
 
@@ -85,16 +85,16 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | Privacy | Prompt-injection heuristics | Partial: library and tests only, not yet applied to agent input |
 | Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented (compile-checked, not yet run on Windows) |
 | Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
-| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), unsigned | Workflow written; DEB built and inspected on Linux |
+| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Workflow written; DEB built on Linux, NSIS built on a Windows 11 PC |
 | Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
 
 ## Supported platforms
 
 | Platform | 0.1.0 status |
 | --- | --- |
-| Windows 10 and 11 (x64) | Primary target. Daemon and CLI compile for Windows; nothing has been run on Windows yet. CI runs the full test suite on `windows-latest` once the repository is pushed. |
-| macOS (Apple silicon and Intel) | Supported in code and CI; not yet run on a Mac. |
-| Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 147 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
+| Windows 10 and 11 (x64) | Primary target. CI builds and tests on `windows-latest`. Tested on a Windows 11 PC through the CLI, which found input bugs (lost first key, Ctrl+C, Ctrl+] detach) that are now fixed and covered by Windows CI tests. The desktop app has not been used by hand on Windows yet. |
+| macOS (Apple silicon and Intel) | CI builds, tests and verifies the app bundle's signature on `macos-latest`. Tested on an Apple silicon Mac: tests pass and the app builds and launches. |
+| Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 154 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
 
 ARM64 Windows builds are planned and will be listed only after they run on ARM64 hardware.
 
@@ -137,7 +137,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 
 ## Install
 
-Prebuilt installers are not published yet. The `Package` workflow builds unsigned installers as workflow artifacts; a signed release will be announced only when one exists. Until then, build from source.
+Prebuilt installers are not published yet. The `Package` workflow builds installers without a publisher signature as workflow artifacts; a signed release will be announced only when one exists. Until then, build from source.
 
 ### Prerequisites
 
@@ -308,8 +308,8 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Limitations
 
-- Nothing has been run on Windows or macOS yet; Windows-specific code (ConPTY sessions, named pipe ACLs, Job Objects, Credential Manager, DPAPI, WSL discovery) is compile-checked only.
-- Installers are unsigned. Windows SmartScreen and macOS Gatekeeper will warn.
+- The desktop app has been used by hand only on Linux. On Windows, Credential Manager, DPAPI, WSL discovery and named pipe access from another account have not been exercised yet.
+- Installers are not signed with a publisher certificate. The macOS app has only an ad-hoc signature and is not notarized, so Gatekeeper rejects it; Windows SmartScreen will warn.
 - Agents run as your OS user. TermQuorum constrains what it executes for them, not what they can do on their own.
 - Secret redaction and prompt-injection detection are pattern based and will miss things.
 - WaitingForInput is not detected; sessions do not survive a reboot; there is no sandbox.
