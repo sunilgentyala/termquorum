@@ -1,0 +1,47 @@
+[package]
+name = "termquorum-daemon"
+description = "The TermQuorum per-user daemon: persistent sessions, policy enforcement, approvals and the signed audit log"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "termquorum_daemon"
+path = "src/lib.rs"
+
+[[bin]]
+name = "termquorumd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tokio.workspace = true
+interprocess.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+uuid.workspace = true
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+subtle.workspace = true
+chrono.workspace = true
+parking_lot.workspace = true
+termquorum-protocol.workspace = true
+termquorum-terminal-core.workspace = true
+termquorum-privacy.workspace = true
+termquorum-audit.workspace = true
+termquorum-quorumguard.workspace = true
+termquorum-credentials.workspace = true
+termquorum-ssh.workspace = true
+termquorum-agents.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

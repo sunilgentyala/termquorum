@@ -1,0 +1,16 @@
+[package]
+name = "termquorum-privacy"
+description = "Secret redaction and prompt-injection heuristics for TermQuorum"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+regex.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,30 @@
+[package]
+name = "termquorum-audit"
+description = "Hash-chained, Ed25519-signed audit log with export bundles and verification for TermQuorum"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+termquorum-credentials.workspace = true
+termquorum-privacy.workspace = true
+termquorum-protocol.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+proptest.workspace = true
