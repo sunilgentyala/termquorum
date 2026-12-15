@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-data-dirs"
+description = "Enables the data_dirs command without any pre-configured scope."
+commands.allow = ["data_dirs"]
+
+[[permission]]
+identifier = "deny-data-dirs"
+description = "Denies the data_dirs command without any pre-configured scope."
+commands.deny = ["data_dirs"]

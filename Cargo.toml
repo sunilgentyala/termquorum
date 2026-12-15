@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/protocol", "crates/terminal-core", "crates/privacy", "crates/credential-store", "crates/audit-integrity", "crates/quorumguard", "crates/agent-runtime", "crates/ssh-manager", "crates/session-manager", "crates/cli"]
+members = ["crates/protocol", "crates/terminal-core", "crates/privacy", "crates/credential-store", "crates/audit-integrity", "crates/quorumguard", "crates/agent-runtime", "crates/ssh-manager", "crates/session-manager", "crates/cli", "apps/desktop/src-tauri"]
+# The desktop app needs WebView system libraries, so plain `cargo build` and
+# `cargo test` skip it. Build it with `cargo build -p termquorum-desktop` or
+# `npm run tauri build` in apps/desktop.
+default-members = ["crates/protocol", "crates/terminal-core", "crates/privacy", "crates/credential-store", "crates/audit-integrity", "crates/quorumguard", "crates/agent-runtime", "crates/ssh-manager", "crates/session-manager", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"

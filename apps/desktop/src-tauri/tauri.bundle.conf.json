@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/termquorumd", "binaries/termquorum"]
+  }
+}
