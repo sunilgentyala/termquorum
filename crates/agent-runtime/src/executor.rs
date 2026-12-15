@@ -177,10 +177,10 @@ pub async fn run(
     #[cfg(windows)]
     let _job = {
         let job = termquorum_terminal_core::windows_job::Job::create_kill_on_close().ok();
-        if let (Some(j), Some(pid)) = (&job, pid) {
-            if let Err(e) = j.assign_pid(pid) {
-                tracing::warn!(error = %e, "could not place job process in a Job Object");
-            }
+        if let (Some(j), Some(pid)) = (&job, pid)
+            && let Err(e) = j.assign_pid(pid)
+        {
+            tracing::warn!(error = %e, "could not place job process in a Job Object");
         }
         job
     };

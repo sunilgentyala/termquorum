@@ -63,6 +63,10 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
+    # Code scanning results can only be uploaded to a private repository
+    # that has GitHub Advanced Security, so this job runs once the
+    # repository is public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
