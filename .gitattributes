@@ -1,0 +1,7 @@
+# Check out text files with LF on every platform, so builds, hashes and
+# tests see the same bytes on Windows, macOS and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary

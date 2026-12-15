@@ -287,7 +287,8 @@ pub struct ApprovalSettings {
 #[derive(Debug, Clone)]
 pub struct Policy {
     /// `version` from the file plus the first 12 hex digits of the SHA-256 of
-    /// the file's bytes, so any edit yields a new version.
+    /// the file's text with CRLF line endings read as LF, so any edit yields
+    /// a new version and the version does not depend on the platform.
     pub version: String,
     pub approval: ApprovalSettings,
     pub environments: BTreeMap<EnvironmentClass, EnvPolicy>,
@@ -320,7 +321,10 @@ impl Policy {
         if raw.approval.ttl_secs == 0 || raw.approval.ttl_secs > 7 * 24 * 3600 {
             bail!("approval.ttl_secs must be between 1 second and 7 days");
         }
-        let hash = hex::encode(Sha256::digest(text.as_bytes()));
+        // Line endings are normalized first, so the same policy saved with
+        // CRLF on Windows and LF elsewhere has the same version.
+        let normalized = text.replace("\r\n", "\n");
+        let hash = hex::encode(Sha256::digest(normalized.as_bytes()));
         let version = format!("{}+{}", raw.version.trim(), &hash[..12]);
 
         let mut environments = BTreeMap::new();
@@ -459,6 +463,13 @@ mod tests {
         let a = Policy::parse(DEFAULT_POLICY).unwrap();
         let b = Policy::parse(&format!("{DEFAULT_POLICY}\n# edit\n")).unwrap();
         assert_ne!(a.version, b.version);
+    }
+
+    #[test]
+    fn crlf_and_lf_give_the_same_version() {
+        let lf = Policy::parse(DEFAULT_POLICY).unwrap();
+        let crlf = Policy::parse(&DEFAULT_POLICY.replace("\r\n", "\n").replace('\n', "\r\n")).unwrap();
+        assert_eq!(lf.version, crlf.version);
     }
 
     #[test]
