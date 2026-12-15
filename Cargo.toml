@@ -58,7 +58,7 @@ tempfile = "3.27"
 proptest = "1.12"
 assert_cmd = "2.2"
 libc = "0.2.191"
-windows-sys = "0.61"
+windows-sys = "0.101"
 crossterm = "0.29"
 rpassword = "7.5"
 
