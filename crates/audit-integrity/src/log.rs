@@ -59,7 +59,12 @@ impl AuditLog {
         if !content.is_empty() && !content.ends_with('\n') {
             let keep = content.rfind('\n').map(|i| i + 1).unwrap_or(0);
             torn = Some(content.len() - keep);
-            file.set_len(keep as u64).context("truncate torn audit record")?;
+            // An append-only handle cannot truncate on Windows (it lacks write
+            // access to existing data), so truncate through a separate handle
+            // and then reopen the log for appending.
+            drop(file);
+            OpenOptions::new().write(true).open(&path).and_then(|f| f.set_len(keep as u64)).context("truncate torn audit record")?;
+            file = opts.open(&path).with_context(|| format!("reopen {}", path.display()))?;
             file.seek(SeekFrom::End(0))?;
             content.truncate(keep);
         }
