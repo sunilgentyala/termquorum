@@ -1,6 +1,6 @@
 //! Approval quorum, binding, replay and expiry tests.
 
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use termquorum_protocol::{AgentInfo, ApprovalStatus, Decision, EnvironmentClass, VoteDecision};
 use termquorum_quorumguard::approvals::vote_message;
 use termquorum_quorumguard::{
@@ -67,7 +67,7 @@ fn single_approval_then_single_use() {
     let ev = eval_for("rm -rf ./build", EnvironmentClass::Development);
     assert_eq!(ev.result.decision, Decision::RequireApproval);
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&ev, details(), &settings(StrategyKind::Single), now);
     assert_eq!(info.status, ApprovalStatus::Pending);
     // Not yet approved.
@@ -88,13 +88,13 @@ fn two_independent_needs_two_distinct_humans() {
     let ev = eval_for("rm -rf /etc", EnvironmentClass::Development);
     assert_eq!(ev.result.decision, Decision::RequireIndependentReview);
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&ev, details(), &Policy::default_policy().approval, now);
     assert_eq!(info.strategy, "two_independent");
     let a = p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now);
     assert_eq!(book.vote(&a, &p.reg, now).unwrap().status, ApprovalStatus::Pending);
     // Same reviewer twice does not count twice.
-    let a2 = p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now + Duration::seconds(1));
+    let a2 = p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now + SignedDuration::from_secs(1));
     assert_eq!(book.vote(&a2, &p.reg, now).unwrap_err(), ApprovalError::DuplicateVote("alice".into()));
     // An AI reviewer is recorded but not counted.
     let bot = p.bot.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "review-bot", now);
@@ -110,7 +110,7 @@ fn forged_and_misdirected_votes_are_rejected() {
     let p = people();
     let ev = eval_for("rm -rf ./build", EnvironmentClass::Development);
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&ev, details(), &settings(StrategyKind::Single), now);
     // Bob signs but claims to be Alice.
     let forged = p.bob.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now);
@@ -138,11 +138,11 @@ fn expiry_blocks_votes_and_use() {
     let p = people();
     let ev = eval_for("rm -rf ./build", EnvironmentClass::Development);
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&ev, details(), &settings(StrategyKind::Single), now);
     let vote = p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now);
     book.vote(&vote, &p.reg, now).unwrap();
-    let later = now + Duration::seconds(Policy::default_policy().approval.ttl_secs as i64 + 1);
+    let later = now + SignedDuration::from_secs(Policy::default_policy().approval.ttl_secs as i64 + 1);
     assert_eq!(book.consume(&info.id, &info.request_digest, later).unwrap_err(), ApprovalError::Expired);
 
     let info2 = book.create(&ev, details(), &settings(StrategyKind::Single), now);
@@ -156,7 +156,7 @@ fn rejection_is_a_veto() {
     let p = people();
     let ev = eval_for("rm -rf /etc", EnvironmentClass::Development);
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&ev, details(), &settings(StrategyKind::Majority), now);
     book.vote(&p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now), &p.reg, now).unwrap();
     let r = book.vote(&p.carol.sign_vote(&info.id, &info.request_digest, VoteDecision::Reject, "carol", now), &p.reg, now).unwrap();
@@ -169,7 +169,7 @@ fn rejection_is_a_veto() {
 fn majority_and_role_strategies() {
     let p = people();
     let ev = eval_for("rm -rf /etc", EnvironmentClass::Development);
-    let now = Utc::now();
+    let now = Timestamp::now();
     let mut book = ApprovalBook::default();
     let m = book.create(&ev, details(), &settings(StrategyKind::Majority), now);
     book.vote(&p.alice.sign_vote(&m.id, &m.request_digest, VoteDecision::Approve, "alice", now), &p.reg, now).unwrap();
@@ -229,7 +229,7 @@ fn approvals_do_not_transfer_between_requests() {
     assert_ne!(a.result.request_digest, b.result.request_digest);
     let p = people();
     let mut book = ApprovalBook::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let info = book.create(&a, details(), &settings(StrategyKind::Single), now);
     book.vote(&p.alice.sign_vote(&info.id, &info.request_digest, VoteDecision::Approve, "alice", now), &p.reg, now).unwrap();
     assert_eq!(book.consume(&info.id, &b.result.request_digest, now).unwrap_err(), ApprovalError::DigestMismatch);

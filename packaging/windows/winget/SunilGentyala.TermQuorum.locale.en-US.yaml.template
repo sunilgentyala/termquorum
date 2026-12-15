@@ -1,0 +1,18 @@
+# Template only. Not submitted to winget-pkgs.
+PackageIdentifier: SunilGentyala.TermQuorum
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Sunil Gentyala
+PackageName: TermQuorum
+License: Apache-2.0
+LicenseUrl: https://github.com/sunilgentyala/termquorum/blob/main/LICENSE
+PackageUrl: https://github.com/sunilgentyala/termquorum
+ShortDescription: One Terminal. Many Agents. Trusted Execution.
+Description: Windows-first terminal and session manager with policy-checked, quorum-approved AI agent execution and a signed, tamper-evident audit log.
+Tags:
+  - terminal
+  - powershell
+  - ssh
+  - ai-agents
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

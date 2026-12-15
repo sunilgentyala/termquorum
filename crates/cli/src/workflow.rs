@@ -236,7 +236,7 @@ pub async fn run_cmd(ctx: &Ctx, cmd: WorkflowCmd) -> Result<i32> {
                 run_id: uuid::Uuid::new_v4().to_string(),
                 workflow: wf.name.clone(),
                 file: std::path::absolute(&file)?.display().to_string(),
-                started_at: chrono::Utc::now().to_rfc3339(),
+                started_at: format!("{:.3}", jiff::Timestamp::now()),
                 finished_at: None,
                 ok: None,
                 steps: wf
@@ -345,7 +345,7 @@ pub async fn run_cmd(ctx: &Ctx, cmd: WorkflowCmd) -> Result<i32> {
             }
             let ok = rec.steps.iter().all(|s| s.state == StepState::Completed);
             rec.ok = Some(ok);
-            rec.finished_at = Some(chrono::Utc::now().to_rfc3339());
+            rec.finished_at = Some(format!("{:.3}", jiff::Timestamp::now()));
             save(ctx, &rec)?;
             print_run(ctx, &rec);
             Ok(if ok { exit::OK } else { exit::ERROR })

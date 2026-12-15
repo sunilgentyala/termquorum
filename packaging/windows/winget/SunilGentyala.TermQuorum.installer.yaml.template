@@ -1,0 +1,16 @@
+# Template only. Not submitted to winget-pkgs.
+# Fill in InstallerUrl and InstallerSha256 from a published, signed release,
+# then validate with: winget validate --manifest <folder>
+PackageIdentifier: SunilGentyala.TermQuorum
+PackageVersion: 0.1.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+Installers:
+  - Architecture: x64
+    InstallerUrl: <release NSIS setup URL>
+    InstallerSha256: <SHA-256 of that setup file>
+ManifestType: installer
+ManifestVersion: 1.10.0

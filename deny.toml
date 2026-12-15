@@ -1,0 +1,51 @@
+# cargo-deny configuration. Run `cargo deny check` from the repository root.
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+all-features = false
+
+[advisories]
+# Fail on any RustSec advisory that affects a dependency. Unmaintained crates
+# are reported for the whole graph; an exception goes in `ignore` with a reason.
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+    # zvariant, zbus_names and zvariant_derive were folded into zbus 6. They
+    # reach TermQuorum only through keyring's Linux Secret Service store
+    # (zbus-secret-service-keyring-store 1.0.1, still on zbus 5 as of
+    # 2026-12-15). Revisit when that store moves to zbus 6.
+    { id = "RUSTSEC-2026-0370", reason = "transitive via keyring Secret Service store; no zbus 6 release of the store yet" },
+    { id = "RUSTSEC-2026-0371", reason = "transitive via keyring Secret Service store; no zbus 6 release of the store yet" },
+    { id = "RUSTSEC-2026-0372", reason = "transitive via keyring Secret Service store; no zbus 6 release of the store yet" },
+]
+
+[licenses]
+# Licenses compatible with distributing TermQuorum under Apache-2.0.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "0BSD",
+    "MPL-2.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Tauri and russh pull in several major versions of common crates; duplicates
+# are reviewed by hand rather than failing the build.
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

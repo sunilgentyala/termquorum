@@ -235,7 +235,7 @@ impl Bridge {
         let key_path = self.paths.reviewer_key_file();
         let key =
             ReviewerKey::load(&key_path).map_err(|e| BridgeError::new("internal", format!("reviewer key {}: {e}", key_path.display())))?;
-        let signed = key.sign_vote(&a.id, &a.request_digest, decision, LOCAL_REVIEWER, chrono::Utc::now());
+        let signed = key.sign_vote(&a.id, &a.request_digest, decision, LOCAL_REVIEWER, jiff::Timestamp::now());
         Ok(client.call(Request::SubmitVote(signed)).await?)
     }
 }

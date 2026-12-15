@@ -21,8 +21,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use jiff::{SignedDuration, Timestamp};
 use serde::Deserialize;
 use termquorum_protocol::{ApprovalInfo, ApprovalStatus, ApprovalVote, SignedVote, VoteDecision};
 use zeroize::Zeroizing;
@@ -189,15 +189,8 @@ impl ReviewerKey {
         hex::encode(self.key.verifying_key().to_bytes())
     }
 
-    pub fn sign_vote(
-        &self,
-        approval_id: &str,
-        digest: &str,
-        decision: VoteDecision,
-        reviewer: &str,
-        issued_at: DateTime<Utc>,
-    ) -> SignedVote {
-        let issued_at = issued_at.to_rfc3339_opts(SecondsFormat::Millis, true);
+    pub fn sign_vote(&self, approval_id: &str, digest: &str, decision: VoteDecision, reviewer: &str, issued_at: Timestamp) -> SignedVote {
+        let issued_at = ts(issued_at);
         let msg = vote_message(approval_id, digest, decision, reviewer, &issued_at);
         SignedVote {
             approval_id: approval_id.to_string(),
@@ -239,8 +232,8 @@ struct Entry {
     info: ApprovalInfo,
     strategy: StrategyKind,
     roles: Vec<String>,
-    created: DateTime<Utc>,
-    expires: DateTime<Utc>,
+    created: Timestamp,
+    expires: Timestamp,
     counted_keys: Vec<String>,
 }
 
@@ -250,8 +243,10 @@ pub struct ApprovalBook {
     items: HashMap<String, Entry>,
 }
 
-fn ts(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Millis, true)
+/// RFC 3339 in UTC with millisecond precision, for example
+/// `2026-12-15T21:22:06.697Z`.
+fn ts(t: Timestamp) -> String {
+    format!("{t:.3}")
 }
 
 /// Details of the request shown to reviewers.
@@ -265,9 +260,9 @@ pub struct RequestDetails {
 }
 
 impl ApprovalBook {
-    pub fn create(&mut self, eval: &Evaluation, details: RequestDetails, settings: &ApprovalSettings, now: DateTime<Utc>) -> ApprovalInfo {
+    pub fn create(&mut self, eval: &Evaluation, details: RequestDetails, settings: &ApprovalSettings, now: Timestamp) -> ApprovalInfo {
         let strategy = eval.strategy.unwrap_or(settings.approval_strategy);
-        let expires = now + Duration::seconds(settings.ttl_secs as i64);
+        let expires = now + SignedDuration::from_secs(settings.ttl_secs as i64);
         let info = ApprovalInfo {
             id: uuid::Uuid::new_v4().to_string(),
             request_id: eval.result.request_id.clone(),
@@ -312,7 +307,7 @@ impl ApprovalBook {
     }
 
     /// Marks overdue pending approvals expired. Returns their ids.
-    pub fn expire(&mut self, now: DateTime<Utc>) -> Vec<String> {
+    pub fn expire(&mut self, now: Timestamp) -> Vec<String> {
         let mut out = Vec::new();
         for e in self.items.values_mut() {
             if matches!(e.info.status, ApprovalStatus::Pending | ApprovalStatus::Approved) && now >= e.expires {
@@ -324,7 +319,7 @@ impl ApprovalBook {
     }
 
     /// Verifies and records a vote, then re-evaluates the quorum.
-    pub fn vote(&mut self, v: &SignedVote, registry: &ReviewerRegistry, now: DateTime<Utc>) -> Result<ApprovalInfo, ApprovalError> {
+    pub fn vote(&mut self, v: &SignedVote, registry: &ReviewerRegistry, now: Timestamp) -> Result<ApprovalInfo, ApprovalError> {
         let e = self.items.get_mut(&v.approval_id).ok_or_else(|| ApprovalError::NotFound(v.approval_id.clone()))?;
         if e.info.status == ApprovalStatus::Pending && now >= e.expires {
             e.info.status = ApprovalStatus::Expired;
@@ -338,10 +333,10 @@ impl ApprovalBook {
             return Err(ApprovalError::DigestMismatch);
         }
         let reviewer = registry.get(&v.reviewer).ok_or_else(|| ApprovalError::UnknownReviewer(v.reviewer.clone()))?;
-        let issued = DateTime::parse_from_rfc3339(&v.issued_at).map_err(|_| ApprovalError::StaleVote)?.with_timezone(&Utc);
-        if issued < e.created - Duration::seconds(CLOCK_SKEW_SECS)
+        let issued: Timestamp = v.issued_at.parse().map_err(|_| ApprovalError::StaleVote)?;
+        if issued < e.created - SignedDuration::from_secs(CLOCK_SKEW_SECS)
             || issued > e.expires
-            || issued > now + Duration::seconds(CLOCK_SKEW_SECS)
+            || issued > now + SignedDuration::from_secs(CLOCK_SKEW_SECS)
         {
             return Err(ApprovalError::StaleVote);
         }
@@ -371,7 +366,7 @@ impl ApprovalBook {
 
     /// Uses an approval for execution. Succeeds once, only when granted, not
     /// expired, and `digest` equals the approved request's digest.
-    pub fn consume(&mut self, id: &str, digest: &str, now: DateTime<Utc>) -> Result<ApprovalInfo, ApprovalError> {
+    pub fn consume(&mut self, id: &str, digest: &str, now: Timestamp) -> Result<ApprovalInfo, ApprovalError> {
         let e = self.items.get_mut(id).ok_or_else(|| ApprovalError::NotFound(id.to_string()))?;
         if e.info.status == ApprovalStatus::Consumed {
             return Err(ApprovalError::AlreadyConsumed);
@@ -391,8 +386,8 @@ impl ApprovalBook {
     }
 
     /// Drops decided approvals older than `keep`, to bound memory.
-    pub fn prune(&mut self, now: DateTime<Utc>, keep: Duration) {
-        self.items.retain(|_, e| e.info.status == ApprovalStatus::Pending || now - e.expires < keep);
+    pub fn prune(&mut self, now: Timestamp, keep: SignedDuration) {
+        self.items.retain(|_, e| e.info.status == ApprovalStatus::Pending || now.duration_since(e.expires) < keep);
     }
 }
 
@@ -415,4 +410,18 @@ fn quorum_status(e: &Entry, registry: &ReviewerRegistry) -> ApprovalStatus {
         }
     };
     if granted { ApprovalStatus::Approved } else { ApprovalStatus::Pending }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timestamps_are_utc_with_milliseconds() {
+        let t: Timestamp = "2026-12-15T21:22:06.697123Z".parse().unwrap();
+        assert_eq!(ts(t), "2026-12-15T21:22:06.697Z");
+        let whole: Timestamp = "2026-12-15T21:22:06Z".parse().unwrap();
+        assert_eq!(ts(whole), "2026-12-15T21:22:06.000Z");
+        assert_eq!(ts(whole).parse::<Timestamp>().unwrap(), whole);
+    }
 }

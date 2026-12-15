@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use chrono::Utc;
+use jiff::Timestamp;
 use parking_lot::{Mutex, RwLock};
 use sha2::{Digest, Sha256};
 use termquorum_agents::registry::{AgentRegistry, unregistered_hook_agent};
@@ -74,7 +74,7 @@ pub struct Daemon {
 }
 
 fn now() -> String {
-    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    format!("{:.3}", Timestamp::now())
 }
 
 fn current_user() -> String {
@@ -591,7 +591,7 @@ impl Daemon {
         match r.decision {
             Decision::Allow => info.status = JobStatus::Running,
             Decision::RequireApproval | Decision::RequireIndependentReview => {
-                let ap = self.approvals.lock().create(&eval, Self::details(&spec, &eval, "job"), &self.policy().approval, Utc::now());
+                let ap = self.approvals.lock().create(&eval, Self::details(&spec, &eval, "job"), &self.policy().approval, Timestamp::now());
                 info.approval_id = Some(ap.id.clone());
                 info.status = JobStatus::WaitingForApproval;
             }
@@ -769,7 +769,7 @@ impl Daemon {
                 let Some(a) = book.get(&id).cloned() else { continue };
                 match a.status {
                     ApprovalStatus::Approved => {
-                        if book.consume(&id, &a.request_digest, Utc::now()).is_ok() {
+                        if book.consume(&id, &a.request_digest, Timestamp::now()).is_ok() {
                             used_approval = Some(id);
                             break;
                         }
@@ -792,7 +792,7 @@ impl Daemon {
                     cwd: cwd.clone(),
                     source: "hook".into(),
                 };
-                let ap = self.approvals.lock().create(&eval, details, &self.policy().approval, Utc::now());
+                let ap = self.approvals.lock().create(&eval, details, &self.policy().approval, Timestamp::now());
                 self.hook_bindings.lock().insert(ap.id.clone(), (binding, check.session_id.clone()));
                 if let Some(sid) = &check.session_id
                     && let Ok(s) = self.session(sid)
@@ -842,7 +842,7 @@ impl Daemon {
             *self.reviewers.lock() = r;
         }
         let reviewers = self.reviewers.lock().clone();
-        let result = self.approvals.lock().vote(&vote, &reviewers, Utc::now());
+        let result = self.approvals.lock().vote(&vote, &reviewers, Timestamp::now());
         let info = match result {
             Ok(i) => i,
             Err(e) => {
@@ -908,7 +908,7 @@ impl Daemon {
                     self.finish_job_unrun(&job.id, JobStatus::Expired, "policy changed after approval");
                     return;
                 }
-                match self.approvals.lock().consume(&info.id, &job.evaluation.request_digest, Utc::now()) {
+                match self.approvals.lock().consume(&info.id, &job.evaluation.request_digest, Timestamp::now()) {
                     Ok(_) => {}
                     Err(e) => {
                         self.finish_job_unrun(&job.id, JobStatus::Denied, &e.to_string());
@@ -955,7 +955,7 @@ impl Daemon {
             let ch = s.tick();
             self.apply(&s.id(), ch);
         }
-        let expired = self.approvals.lock().expire(Utc::now());
+        let expired = self.approvals.lock().expire(Timestamp::now());
         for id in expired {
             self.audit_quiet(EventDraft::new("approval.expired").evidence("approval_id", id.clone()));
             if let Ok(info) = self.approval(&id) {
@@ -963,7 +963,7 @@ impl Daemon {
             }
             self.emit(Event::ApprovalsChanged);
         }
-        self.approvals.lock().prune(Utc::now(), chrono::Duration::hours(24));
+        self.approvals.lock().prune(Timestamp::now(), jiff::SignedDuration::from_hours(24));
     }
 
     // ----- audit ----------------------------------------------------------
