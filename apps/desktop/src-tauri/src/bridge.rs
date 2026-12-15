@@ -278,9 +278,12 @@ fn start_daemon(paths: &Paths) -> Result<(), String> {
     {
         use std::os::windows::process::CommandExt;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
-        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+        // No CREATE_NEW_PROCESS_GROUP: it turns off Ctrl+C handling in the new
+        // process, every shell the daemon starts inherits that, and Ctrl+C then
+        // could not stop a command such as `ping -t`. DETACHED_PROCESS already
+        // keeps the daemon away from this console's Ctrl+C.
+        cmd.creation_flags(DETACHED_PROCESS | CREATE_NO_WINDOW);
     }
     cmd.spawn().map_err(|e| format!("start termquorumd: {e}"))?;
     Ok(())

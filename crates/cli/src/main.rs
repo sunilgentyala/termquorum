@@ -487,12 +487,66 @@ fn start_daemon(paths: &Paths, home: Option<&Path>) -> Result<()> {
     {
         use std::os::windows::process::CommandExt;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
-        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+        // No CREATE_NEW_PROCESS_GROUP: it turns off Ctrl+C handling in the new
+        // process, every shell the daemon starts inherits that, and Ctrl+C then
+        // could not stop a command such as `ping -t`. DETACHED_PROCESS already
+        // keeps the daemon away from this console's Ctrl+C.
+        cmd.creation_flags(DETACHED_PROCESS | CREATE_NO_WINDOW);
     }
+    #[cfg(windows)]
+    let _guard = win_handles::NoInherit::std_handles();
     cmd.spawn().context("start termquorumd")?;
     Ok(())
+}
+
+#[cfg(windows)]
+mod win_handles {
+    //! Rust starts Windows processes with handle inheritance on, so the daemon
+    //! inherited this process's standard handles when they were inheritable
+    //! pipes. `termquorum daemon start | Out-Null` then waited for the pipe to
+    //! close, which only happened when the daemon stopped. The standard
+    //! handles are made non-inheritable while the daemon is started, then
+    //! restored.
+    use windows_sys::Win32::Foundation::{GetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, SetHandleInformation};
+    use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
+
+    pub struct NoInherit(Vec<HANDLE>);
+
+    impl NoInherit {
+        pub fn std_handles() -> Self {
+            let mut changed = Vec::new();
+            for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+                // SAFETY: GetStdHandle returns a handle owned by this process or
+                // null/invalid; the flag calls only change its inherit bit.
+                unsafe {
+                    let h = GetStdHandle(which);
+                    if h.is_null() || h == INVALID_HANDLE_VALUE {
+                        continue;
+                    }
+                    let mut flags = 0u32;
+                    if GetHandleInformation(h, &mut flags) != 0
+                        && flags & HANDLE_FLAG_INHERIT != 0
+                        && SetHandleInformation(h, HANDLE_FLAG_INHERIT, 0) != 0
+                    {
+                        changed.push(h);
+                    }
+                }
+            }
+            Self(changed)
+        }
+    }
+
+    impl Drop for NoInherit {
+        fn drop(&mut self) {
+            for &h in &self.0 {
+                // SAFETY: restores the inherit bit this guard cleared.
+                unsafe {
+                    SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+                }
+            }
+        }
+    }
 }
 
 /// Find a session by full id or unique prefix.
