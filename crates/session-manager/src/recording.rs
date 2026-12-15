@@ -35,7 +35,7 @@ impl Recorder {
             "version": 2,
             "width": cols,
             "height": rows,
-            "timestamp": chrono::Utc::now().timestamp(),
+            "timestamp": jiff::Timestamp::now().as_second(),
             "title": title,
         });
         writeln!(out, "{header}")?;

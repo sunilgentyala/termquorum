@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine;
-use chrono::Utc;
+use jiff::Timestamp;
 use termquorum_agents::registry::{AgentRecord, AgentRegistry};
 use termquorum_credentials::MemoryStore;
 use termquorum_protocol::*;
@@ -232,13 +232,13 @@ async fn agent_jobs_follow_policy_and_approval() {
 
     // A key that is not registered cannot approve.
     let stranger = ReviewerKey::generate().unwrap();
-    let forged = stranger.sign_vote(&approval_id, &ap.request_digest, VoteDecision::Approve, "local-user", Utc::now());
+    let forged = stranger.sign_vote(&approval_id, &ap.request_digest, VoteDecision::Approve, "local-user", Timestamp::now());
     let r: Result<ApprovalInfo, _> = c.call(Request::SubmitVote(forged)).await;
     assert!(r.is_err());
     assert!(victim.exists());
 
     let key = ReviewerKey::load(&h.paths.reviewer_key_file()).unwrap();
-    let vote = key.sign_vote(&approval_id, &ap.request_digest, VoteDecision::Approve, "local-user", Utc::now());
+    let vote = key.sign_vote(&approval_id, &ap.request_digest, VoteDecision::Approve, "local-user", Timestamp::now());
     let after: ApprovalInfo = c.call(Request::SubmitVote(vote.clone())).await.unwrap();
     assert_eq!(after.status, ApprovalStatus::Approved);
     let j = wait_job(&c, &j.id).await;
@@ -283,7 +283,7 @@ async fn hook_approval_binds_to_the_exact_command() {
 
     let ap: ApprovalInfo = c.call(Request::GetApproval { approval_id: id.clone() }).await.unwrap();
     let key = ReviewerKey::load(&h.paths.reviewer_key_file()).unwrap();
-    let vote = key.sign_vote(&id, &ap.request_digest, VoteDecision::Approve, "local-user", Utc::now());
+    let vote = key.sign_vote(&id, &ap.request_digest, VoteDecision::Approve, "local-user", Timestamp::now());
     let _: ApprovalInfo = c.call(Request::SubmitVote(vote)).await.unwrap();
 
     // A different command does not ride on that approval.

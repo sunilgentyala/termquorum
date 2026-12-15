@@ -5,7 +5,6 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::{SecondsFormat, Utc};
 use serde_json::Value;
 
 use crate::GENESIS_HASH;
@@ -33,7 +32,7 @@ impl std::fmt::Debug for AuditLog {
 }
 
 fn now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
+    format!("{:.3}", jiff::Timestamp::now())
 }
 
 impl AuditLog {

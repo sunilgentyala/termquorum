@@ -1312,7 +1312,7 @@ async fn vote(ctx: &Ctx, c: &Client, v: VoteArgs, decision: VoteDecision) -> Res
     }
     let key_path = v.key.unwrap_or_else(|| ctx.paths.reviewer_key_file());
     let key = termquorum_quorumguard::ReviewerKey::load(&key_path).with_context(|| format!("reviewer key {}", key_path.display()))?;
-    let signed = key.sign_vote(&a.id, &a.request_digest, decision, &v.reviewer, chrono::Utc::now());
+    let signed = key.sign_vote(&a.id, &a.request_digest, decision, &v.reviewer, jiff::Timestamp::now());
     let after: ApprovalInfo = c.call(Request::SubmitVote(signed)).await.map_err(rpc_err)?;
     ctx.out.value(&after, || format!("vote recorded; approval {} is now {:?}", short(&after.id), after.status));
     Ok(exit::OK)
