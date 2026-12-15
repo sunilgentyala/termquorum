@@ -13,7 +13,14 @@ This file says exactly what works, what was tested where, and what is missing. I
 | macOS 27.2.1 on Apple silicon (arm64), the maintainer's Mac mini, commit `ea03ae7` | Rust tests, UI tests, app bundle build and launch, `codesign` and Gatekeeper checks | 147 Rust tests and 11 UI tests passed; the app built and launched. The bundle failed `codesign --verify --deep --strict`; fixed in `1ab17bf` (see below). |
 | GitHub Actions: `ubuntu-latest`, `windows-latest`, `macos-latest`, commit `bf68159` | Format, clippy, Rust tests, desktop lint, type check, UI tests and bridge tests on all three; macOS also builds the app bundle and verifies its signature | All jobs passed: 150 Rust tests on Linux and macOS, 124 on Windows, plus 4 desktop bridge tests and 11 UI tests on each |
 
-The fixes below were made after the Windows PC and Mac mini runs and are covered by CI, but have not yet been re-checked by hand on those two machines.
+The fixes below were made after those first runs. Both machines were then re-checked at commit `0f461f9`:
+
+| Re-check at `0f461f9` | What ran | Result |
+| --- | --- | --- |
+| Windows 11 Pro PC | Rust tests, release build, UI tests, sidecars and NSIS installer; live tests in PowerShell and Command Prompt, compared with the old `94b4960` binaries | 124 Rust tests passed, including the three new Windows terminal tests; 11 UI tests passed; the installer built. Ctrl+C now stops `ping -t` (the old build kept running). Ctrl+] now detaches, both at an idle prompt and during `ping -t`, and reattach shows the scrollback (the old build did not detach). `daemon start` with piped output returns in under a second (the old build hung). Typing `ping` straight after start arrived intact 32 of 32 times with both the old and new builds, so the lost key did not reproduce through the CLI on this PC; run directly against the terminal layer, the first-keystroke test failed on the old code in both shells (ConPTY printed its cursor request and the command never ran) and passes on the new code. |
+| Mac mini (macOS 27.2.1, arm64) | Rust tests, release build, UI tests, `tauri build`, signature checks, app launch; scripted terminal sessions in zsh 5.9 and bash 3.2.57 | 154 Rust tests (150 plus 4 desktop bridge tests) and 11 UI tests passed. `codesign --verify --deep --strict` passed for the bundle and for each of its three executables; Gatekeeper (`spctl`) still rejects the app, as expected for an ad-hoc signature without notarization. The rebuilt app launches. Keys sent straight after `session create -a` arrived intact, Ctrl+C stopped `sleep 30` and `ping`, Ctrl+] detached, reattach kept the scrollback, `audit verify` passed, and `daemon start` with piped output returned at once. |
+
+Limits of these re-checks: keys were injected by scripts (into classic console windows on Windows, and through a scripted pseudoterminal on the Mac), not typed on a real keyboard, and Ctrl+] has not been tried by hand in Windows Terminal. The desktop app was not launched on the Windows PC, so its Ctrl+C fix (in the app's own daemon launcher) has not been checked live; on the Mac the app was launched but not used by clicking through it. In Command Prompt, typing `exit` after interrupting `ping` reports the session as failed with code -1073741510 (the Windows "ended by Ctrl+C" status), which seems to be Command Prompt carrying the Ctrl+C code into its own exit; this is not yet investigated.
 
 ### Found on real hardware and fixed
 
@@ -25,7 +32,7 @@ The fixes below were made after the Windows PC and Mac mini runs and are covered
 - **Windows: the default policy version changed** when Git checked files out with CRLF line endings. The version hash now reads CRLF as LF, and `.gitattributes` checks text out with LF everywhere (found by CI; fixed in `94b4960`).
 - **macOS: the app bundle's signature was incomplete.** Only the executables carried the linker's automatic ad-hoc signature, so `codesign --verify --deep --strict` failed. The bundle is now signed ad hoc (`signingIdentity` `"-"`) and CI verifies it strictly (`1ab17bf`). This is an ad-hoc signature, not a Developer ID signature, and the app is not notarized, so Gatekeeper still rejects it; CI prints that result.
 
-The three Windows input tests pass with the fixes in CI. They were not run against the code before the fixes, so they have not been shown to fail on the old behavior.
+The three Windows input tests pass with the fixes in CI and on the Windows PC. On the PC, the first-keystroke test was also run against the code before the fix and failed there, so it does catch the original bug; the other two were not run against the old code, though the live comparison above shows the old behavior they guard against.
 
 ## Test results (Linux, 2026-12-15, commit `bf68159`)
 
@@ -86,8 +93,8 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 ## In progress
 
-- Re-checking the Windows input fixes and the macOS signature on the maintainer's PC and Mac mini.
-- Using the desktop app by hand on Windows and macOS.
+- Using the desktop app by hand on Windows and macOS, including its Ctrl+C fix on Windows.
+- Trying Ctrl+] by hand in Windows Terminal.
 
 ## Planned
 
@@ -128,10 +135,11 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 ## Next tasks
 
-1. Re-check on the Windows 11 PC: Ctrl+C, Ctrl+], the first typed key, and `daemon start` in a pipe; then use the desktop app with PowerShell 7, Windows PowerShell, Command Prompt, WSL and Git Bash, plus Credential Manager and named pipe access from a second user account.
-2. Re-check the app signature on the Mac mini and use the desktop app by hand there.
-3. Port the Unix-only integration tests (daemon, CLI, executor, PTY) to Windows.
-4. Record the results here, then decide on signed installers.
+1. On the Windows 11 PC, use the desktop app by hand with PowerShell 7, Windows PowerShell, Command Prompt, WSL and Git Bash, try Ctrl+] in Windows Terminal with a real keyboard, and exercise Credential Manager and named pipe access from a second user account.
+2. Use the desktop app by hand on the Mac mini.
+3. Look into the Command Prompt exit code after an interrupted command.
+4. Port the Unix-only integration tests (daemon, CLI, executor, PTY) to Windows.
+5. Record the results here, then decide on signed installers.
 
 ## GitHub repository topics
 

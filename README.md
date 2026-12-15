@@ -92,8 +92,8 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 
 | Platform | 0.1.0 status |
 | --- | --- |
-| Windows 10 and 11 (x64) | Primary target. CI builds and tests on `windows-latest`. Tested on a Windows 11 PC through the CLI, which found input bugs (lost first key, Ctrl+C, Ctrl+] detach) that are now fixed and covered by Windows CI tests. The desktop app has not been used by hand on Windows yet. |
-| macOS (Apple silicon and Intel) | CI builds, tests and verifies the app bundle's signature on `macos-latest`. Tested on an Apple silicon Mac: tests pass and the app builds and launches. |
+| Windows 10 and 11 (x64) | Primary target. CI builds and tests on `windows-latest`. Tested on a Windows 11 PC through the CLI in PowerShell and Command Prompt. That testing found input bugs (lost first key, Ctrl+C, Ctrl+] detach), which are fixed, covered by Windows CI tests and re-checked on the PC. The desktop app has not been used by hand on Windows yet. |
+| macOS (Apple silicon and Intel) | CI builds, tests and verifies the app bundle's signature on `macos-latest`. Tested on an Apple silicon Mac: all tests pass, the app builds, passes a strict signature check and launches, and CLI sessions in zsh and bash were checked. |
 | Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 154 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
 
 ARM64 Windows builds are planned and will be listed only after they run on ARM64 hardware.
