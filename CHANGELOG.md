@@ -18,9 +18,12 @@ First version. CI passes on Windows, macOS and Linux; see [DEVELOPMENT_STATUS.md
 - QuorumGuard: deterministic normalization, shell analysis, risk levels, five decisions, TOML policy with environment classes.
 - Signed quorum approvals with Ed25519 reviewer keys, single use, expiry and request binding.
 - Signed, SHA-256 hash-chained audit log with export and offline verification.
+- Managed policy: an administrator-owned, machine-wide policy file that can turn agents or SSH off, block programs, force session recording and set a minimum decision per environment class. It only tightens, and a file with the wrong owner or that does not parse puts TermQuorum in lockdown. `termquorum policy managed` shows its state.
+- Scripting commands: `session send`, `session send-key`, `session capture`, `session wait` and `events`.
+- Restorable sessions: `--restorable` on `session create` and `host connect`; `session restore`, `session restorable`, `session forget`, `daemon start --restore` and `restore_on_start` start saved sessions again as new processes after the daemon restarts.
 - `termquorum` CLI covering sessions, hosts, agents, workflows, policy, approvals, reviewers, audit, hooks and replay, with JSON output and exit codes.
 - CI for Windows, macOS and Linux; dependency, license, secret and CodeQL scanning; SBOM; an installer packaging workflow (no publisher signature).
-- Documentation: research, architecture, threat model, requirements, roadmap, CLI reference.
+- Documentation: research, architecture, control plane and governance (with a comparison to Rex), threat model, requirements, roadmap, CLI reference.
 
 ### Fixed before release
 

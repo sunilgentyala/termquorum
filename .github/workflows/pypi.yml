@@ -1,0 +1,143 @@
+name: PyPI
+
+# Builds wheels of the TermQuorum command line tools (termquorum and
+# termquorumd) for Windows, macOS and Linux, and checks that each one
+# installs and runs.
+#
+# Publishing to PyPI happens only when a maintainer runs this workflow by
+# hand with "publish" ticked, from a v* tag, and approves the "pypi"
+# environment. It uses PyPI trusted publishing, so no PyPI token is stored
+# in the repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the wheels to PyPI (needs a v* tag and the pypi environment's approval)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "packaging/pypi/**"
+      - "scripts/pypi-prepare.py"
+      - ".github/workflows/pypi.yml"
+  pull_request:
+    paths:
+      - "packaging/pypi/**"
+      - "scripts/pypi-prepare.py"
+      - ".github/workflows/pypi.yml"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  wheels:
+    name: Wheel (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-24.04
+            container: quay.io/pypa/manylinux_2_28_x86_64
+            target: x86_64-unknown-linux-gnu
+            compat: manylinux_2_28
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+          - name: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the package version matches the workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo_v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          py_v="$(sed -n 's/^version = "\(.*\)"/\1/p' packaging/pypi/pyproject.toml | head -1)"
+          echo "Cargo $cargo_v, pyproject $py_v"
+          test "$cargo_v" = "$py_v"
+      - name: Install Rust in the manylinux container
+        if: matrix.container
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install the pinned toolchain and target
+        shell: bash
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add ${{ matrix.target }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !matrix.container }}
+        with:
+          python-version: "3.12"
+      - name: Install maturin
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.container }}" ]; then PY=python3.12; else PY=python; fi
+          "$PY" -m pip install "maturin>=1.9,<2"
+          echo "PY=$PY" >> "$GITHUB_ENV"
+      - name: Build termquorumd for the wheel
+        shell: bash
+        run: $PY scripts/pypi-prepare.py --target ${{ matrix.target }}
+      - name: Build the wheel
+        shell: bash
+        working-directory: packaging/pypi
+        run: |
+          args=(--release --target ${{ matrix.target }} -o dist)
+          if [ -n "${{ matrix.compat }}" ]; then args+=(--compatibility ${{ matrix.compat }}); fi
+          $PY -m maturin build "${args[@]}"
+          ls -la dist
+      - name: Install the wheel and run it
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          $PY -m venv /tmp/tqvenv
+          if [ -x /tmp/tqvenv/Scripts/python.exe ]; then BIN=/tmp/tqvenv/Scripts; else BIN=/tmp/tqvenv/bin; fi
+          "$BIN/python" -m pip install packaging/pypi/dist/*.whl
+          "$BIN/termquorum" version
+          "$BIN/termquorumd" --version
+          export TERMQUORUM_HOME="$RUNNER_TEMP/tqhome"
+          set +e
+          "$BIN/termquorum" policy check --env production -- git push --force
+          code=$?
+          set -e
+          echo "policy check exit $code (5 means review required)"
+          test "$code" = 5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel-${{ matrix.name }}
+          path: packaging/pypi/dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && startsWith(github.ref, 'refs/tags/v')
+    needs: wheels
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/termquorum/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

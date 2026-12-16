@@ -1,0 +1,32 @@
+title: "[Pilot report] "
+labels: ["pilot-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share how you set up TermQuorum: your policy choices, how you review approvals and how you keep audit evidence. Others planning a pilot learn the most from these.
+        Leave out tokens, keys, internal host names and anything else you would not post publicly.
+  - type: input
+    id: setting
+    attributes:
+      label: Setting
+      description: For example "platform team, 15 laptops" or "teaching lab, 40 machines"
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: How you set it up
+      description: Agents used, environment classes, managed policy settings, reviewer setup
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: What you learned
+  - type: checkboxes
+    id: adopters
+    attributes:
+      label: Adopters list
+      options:
+        - label: We would like to be added to ADOPTERS.md (please also open a pull request)

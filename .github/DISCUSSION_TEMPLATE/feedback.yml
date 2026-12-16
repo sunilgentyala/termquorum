@@ -1,0 +1,67 @@
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying TermQuorum. Tell us what worked, what did not, and what your organization would need next.
+        Please do not report security vulnerabilities here; follow SECURITY.md to report them privately.
+  - type: dropdown
+    id: context
+    attributes:
+      label: Where are you using TermQuorum?
+      options:
+        - Company
+        - University or school
+        - Research lab
+        - Public sector
+        - Nonprofit
+        - Personal use
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Main platform
+      multiple: true
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TermQuorum version
+      description: Output of `termquorum version`
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Areas your feedback is about
+      options:
+        - label: Desktop app
+        - label: CLI and scripting
+        - label: Sessions and restore
+        - label: SSH
+        - label: Agents and hooks
+        - label: QuorumGuard policy or managed policy
+        - label: Approvals
+        - label: Audit log and verification
+        - label: Installation and deployment
+        - label: Documentation
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked well
+  - type: textarea
+    id: problems
+    attributes:
+      label: What did not work, or got in the way
+      description: Leave out tokens, keys, host names and anything else you would not post publicly.
+  - type: textarea
+    id: needs
+    attributes:
+      label: What you would need before using it more widely

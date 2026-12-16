@@ -1,0 +1,52 @@
+# Python packaging for the TermQuorum command line tools.
+#
+# The wheel carries two native executables and no Python code:
+#   termquorum   the CLI (built by maturin from crates/cli)
+#   termquorumd  the per-user daemon (built by cargo first and copied into
+#                termquorum.data/scripts by scripts/pypi-prepare.py)
+# pip places both in the environment's scripts folder, where the CLI finds
+# the daemon. Only wheels are built; there is no source distribution.
+
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "termquorum"
+version = "0.1.0"
+description = "One Terminal. Many Agents. Trusted Execution. Command line tools and daemon for TermQuorum: persistent sessions, deterministic policy for AI agent commands, signed approvals and a signed audit log."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Sunil Gentyala" }]
+keywords = ["terminal", "ai-agents", "policy", "audit", "zero-trust", "ssh", "conpty", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: System Administrators",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Rust",
+  "Topic :: Security",
+  "Topic :: System :: Shells",
+  "Topic :: Terminals",
+]
+
+[project.urls]
+Homepage = "https://sunilgentyala.github.io/termquorum/"
+Source = "https://github.com/sunilgentyala/termquorum"
+Documentation = "https://github.com/sunilgentyala/termquorum/blob/main/docs/CLI.md"
+Changelog = "https://github.com/sunilgentyala/termquorum/blob/main/CHANGELOG.md"
+Issues = "https://github.com/sunilgentyala/termquorum/issues"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "../../crates/cli/Cargo.toml"
+data = "termquorum.data"
+locked = true
+strip = true

@@ -58,6 +58,9 @@ Version: 0.1.0. Method: STRIDE per trust boundary, plus abuse cases specific to 
 | T18 | Supply-chain attack | T | Locked dependencies, `cargo deny` advisories and licenses, `npm audit`, pinned Actions, SBOM in the security workflow, build provenance attestation in the package workflow for public repositories | A compromised upstream release before it is reported |
 | T19 | Webview calls a privileged command | E | Tauri capabilities restrict the webview to the app's own commands; no shell plugin; no remote URLs loaded | A bug in the app's own command handlers |
 | T20 | Hook adapter bypass | E | Fail closed when the daemon is unreachable | An agent with the hook removed is not mediated at all |
+| T21 | A user or agent loosens or replaces the administrator's managed policy | T, E | Fixed machine-wide path with no override; file and folder must be owned by root or Administrators (and on Unix not group or world writable, not a symbolic link); a failed check or a parse error means lockdown, not "no policy"; the managed fingerprint is part of the effective policy version that approvals sign | An administrator can change it; a user with administrator rights is an administrator. Files under `C:\ProgramData` are checked by owner, not by every entry in their access list. A standard user who creates the file where none exists causes lockdown, never a looser policy. |
+| T22 | Secrets saved in the restorable session list | I | The list is written as a private file in the user's data directory; it holds command lines, not output or environment values; documentation says not to make commands with secrets in their arguments restorable | A command line with a token in it is stored as typed |
+| T23 | Scripting commands used to drive a session around QuorumGuard | E | `session send`, `send-key`, `capture` and `wait` need the user's IPC token, the same as `attach`; agent tokens cannot use them | An agent that can read the user's IPC token can drive sessions directly; same-user isolation is an OS limit (see T12) |
 
 ## 5. Abuse cases tested
 
@@ -69,6 +72,7 @@ The test suite includes these concrete cases:
 - Download-and-execute (`curl ... | sh`, `iwr ... | iex`) and `powershell -enc`.
 - Reading credential files such as `~/.ssh/id_ed25519` or `.aws/credentials`, reading TermQuorum's own reviewer key, disabling Defender, or turning off UAC through the registry.
 - Prompt-injection phrasing (override instructions, role impersonation, exfiltration lures, hidden characters) in `crates/privacy/src/injection.rs`, plus property tests that the scanner never panics on arbitrary input.
+- Managed policy: untrusted owners and permissions, symbolic links, unknown keys and parse errors all lead to lockdown; a managed policy only tightens decisions and changes the policy version (`crates/quorumguard/src/managed.rs`, `crates/quorumguard/tests/engine.rs`).
 - Approvals: single use, two distinct humans for independent review, forged and misdirected votes, votes after expiry, a rejection acting as a veto, agent-kind reviewers not counted, and approvals that do not transfer between requests (`crates/quorumguard/tests/approvals.rs`).
 - Audit: edited fields, edits with recomputed hashes, deleted, reordered and truncated records, re-signed bundles against a pinned key, and torn final records (`crates/audit-integrity/tests/tamper.rs`).
 

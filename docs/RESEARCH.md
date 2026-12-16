@@ -56,6 +56,8 @@ ConPTY alone does not guarantee that grandchildren end when a session ends, beca
 
 Design lessons taken: a long-lived per-user server process that owns the PTYs is the established way to make sessions survive client disconnects. TermQuorum uses the same shape (the `termquorumd` daemon). Rex's documented "restart command" idea is a reminder that surviving a reboot means re-running a command, not resuming a process; TermQuorum's documentation keeps those two things separate.
 
+Rex re-checked on 2026-12-16 (pages listed in [CONTROL_PLANE.md](CONTROL_PLANE.md#6-sources-rex)). Its device policy is an administrator-owned file, macOS profile or registry key in which the strictest value wins and an untrusted file turns remote features off; its documentation says the server "trusts a caller based only on how they connect" and lists full authentication and authorization as planned. Lessons taken into 0.1.0: scripting commands for panes (`session send`, `send-key`, `capture`, `wait`, `events`), an administrator-owned managed policy with the same "strictest wins, untrusted means off" rule applied to agent governance, and restorable sessions that start again as new processes after a daemon restart.
+
 ## 4. SSH, PowerShell Remoting, WinRM and WSL
 
 **SSH.** TermQuorum uses `russh` (pure Rust, Apache-2.0, repository https://github.com/warp-tech/russh, release 0.66.1 on 2026-12-05 per crates.io, accessed 2026-12-15). Pure Rust avoids shipping a C SSH library on Windows. Host keys are checked against the user's `~/.ssh/known_hosts` and TermQuorum's own known-hosts file. There is no option to skip verification.

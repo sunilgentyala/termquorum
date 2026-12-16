@@ -14,3 +14,8 @@ playwright-report/
 test-results/
 /apps/desktop/dist-mock/
 /apps/desktop/src-tauri/binaries/
+
+# Python wheel build inputs (scripts/pypi-prepare.py)
+packaging/pypi/termquorum.data/
+packaging/pypi/LICENSE
+packaging/pypi/dist/

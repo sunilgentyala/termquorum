@@ -13,6 +13,8 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 [![Security](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml/badge.svg)](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml)
 ![Version](https://img.shields.io/badge/version-0.1.0-teal.svg)
 ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
+[![GitHub downloads](https://img.shields.io/github/downloads/sunilgentyala/termquorum/total?label=GitHub%20downloads)](https://github.com/sunilgentyala/termquorum/releases)
+[![PyPI downloads](https://img.shields.io/pypi/dm/termquorum?label=PyPI%20downloads)](https://pypi.org/project/termquorum/)
 
 </div>
 
@@ -24,6 +26,7 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 ## Contents
 
 - [Why TermQuorum](#why-termquorum)
+- [For organizations and universities](#for-organizations-and-universities)
 - [Features at a glance](#features-at-a-glance)
 - [Supported platforms](#supported-platforms)
 - [Architecture](#architecture)
@@ -32,11 +35,13 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 - [QuorumGuard examples](#quorumguard-examples)
 - [Connecting AI coding agents](#connecting-ai-coding-agents)
 - [Remote hosts over SSH](#remote-hosts-over-ssh)
+- [Control plane and governance](#control-plane-and-governance)
 - [Security model](#security-model)
 - [Limitations](#limitations)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 - [Roadmap](#roadmap)
+- [Adopters and feedback](#adopters-and-feedback)
 - [Contributing, security and license](#contributing-security-and-license)
 
 ## Why TermQuorum
@@ -47,6 +52,30 @@ AI coding agents now run shell commands on developer machines and servers. Most 
 - **Agent commands go through QuorumGuard.** Each command is normalized, classified by deterministic rules (never by an LLM alone), and allowed, denied, or held for approval.
 - **Approvals are signatures, not clicks.** A reviewer signs the exact command, directory, agent and policy version with an Ed25519 key. Change any of them and the approval no longer applies. It can be used once.
 - **Every decision is evidence.** Requests, votes and results are appended to a SHA-256 hash chain signed with Ed25519, which can be exported and verified offline.
+
+## For organizations and universities
+
+TermQuorum is built for places where AI agents work next to people who answer for what runs: engineering teams, security and platform groups, research labs and teaching labs.
+
+| You need | What TermQuorum gives you |
+| --- | --- |
+| **Governance** | A machine-wide [managed policy](docs/CONTROL_PLANE.md#managed-policy) owned by IT that users and agents cannot loosen: turn agents or SSH off, block programs, force recording, and set a minimum decision for each environment, such as two independent human approvals for production. |
+| **Audit** | Every agent request, decision, approval, execution and session start lands in a signed, hash-chained log. Export a bundle and verify it offline with a pinned public key, on a machine you trust. |
+| **Separation of duties** | Each agent has its own token and limits. Agents cannot approve anything, and only human reviewer keys count toward a quorum. |
+| **Deployment** | One per-user daemon and a desktop app; no server to run, no network listener, no administrator rights needed for the per-user installer. Place the managed policy file with the tools you already use, such as Group Policy, Intune, Jamf or Ansible. |
+| **Security** | Strict SSH host key checks with no bypass, secrets in the OS credential store, redaction before anything is recorded, a published [threat model](docs/THREAT_MODEL.md), dependency, license and secret scanning in CI, and an SBOM. |
+| **Privacy** | No telemetry, usage reporting or AI provider calls. The desktop app can only talk to the local daemon. |
+| **Licensing** | Apache License 2.0, free for commercial, academic and teaching use. |
+
+How to adopt:
+
+1. **Pilot.** Install it on a few machines, register one agent (Claude Code, Codex or Gemini CLI) through its hook, and keep the [default policy](policies/default.toml).
+2. **Set the floor.** Write a managed policy from [the example](policies/managed-policy.example.toml), check it with `termquorum policy managed`, and deploy it to the pilot machines.
+3. **Register reviewers.** Give the people who approve production work their own reviewer keys (`termquorum reviewer keygen`).
+4. **Collect evidence.** Export audit bundles on a schedule and keep the public key and head hash somewhere the machines cannot write.
+5. **Tell us.** Add your organization to [ADOPTERS.md](ADOPTERS.md) and share what worked in [Discussions](https://github.com/sunilgentyala/termquorum/discussions).
+
+TermQuorum 0.1.0 is pre-release software, so start with a pilot, not a fleet. It has had no external security audit; see [Limitations](#limitations).
 
 ## Features at a glance
 
@@ -64,7 +93,9 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | Sessions | Session states: Running, Idle, WaitingForApproval, Completed, Failed, Disconnected, Terminated | Implemented |
 | Sessions | WaitingForInput detection | Planned (state reserved) |
 | Sessions | Redacted session recording (asciicast v2) and `termquorum replay` | Implemented (CLI) |
-| Sessions | Surviving a host reboot | Not supported: a reboot ends every process |
+| Sessions | Restorable sessions: saved sessions start again as new processes after the daemon restarts (`--restorable`, `session restore`, `daemon start --restore`) | Implemented |
+| Sessions | Scripting: `session send`, `send-key`, `capture`, `wait` and `events`, with JSON output | Implemented |
+| Sessions | Keeping a running process alive across a host reboot | Not supported: a reboot ends every process |
 | Remote | SSH with strict host key verification, trust only after you confirm the fingerprint | Implemented |
 | Remote | SSH agent, key file and password authentication; secrets in the OS credential store | Implemented |
 | Remote | Host groups, tags, favorites, environment classes (development to restricted) | Implemented |
@@ -78,12 +109,13 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | QuorumGuard | Deterministic risk levels LOW, MEDIUM, HIGH, CRITICAL and decisions ALLOW, DENY, REQUIRE_APPROVAL, REQUIRE_INDEPENDENT_REVIEW, REQUIRE_SANDBOX_EXECUTION | Implemented |
 | QuorumGuard | Shell string analysis (pipelines, substitution, redirection, nested shells, encoded PowerShell); fails closed in production and restricted | Implemented |
 | QuorumGuard | Quorum strategies: single, two independent, majority, role-based; time limits; AI votes recorded but never counted | Implemented |
+| QuorumGuard | Managed policy: an administrator-owned machine policy that only tightens; lockdown if the file is untrusted or invalid | Implemented |
 | QuorumGuard | Sandboxed execution | Planned: REQUIRE_SANDBOX_EXECUTION is enforced as a refusal |
 | Audit | SHA-256 hash chain, Ed25519 signatures, bundle export, offline verify with a pinned key | Implemented |
 | Audit | External anchoring of the head hash | Planned |
 | Privacy | Secret redaction in audit records and recordings | Implemented (pattern based) |
 | Privacy | Prompt-injection heuristics | Partial: library and tests only, not yet applied to agent input |
-| Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented (compile-checked, not yet run on Windows) |
+| Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented. Named pipe and Job Objects run on a Windows 11 PC and in Windows CI; Credential Manager and DPAPI not yet checked on their own |
 | Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
 | Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Workflow written; DEB built on Linux, NSIS built on a Windows 11 PC |
 | Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
@@ -94,7 +126,7 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | --- | --- |
 | Windows 10 and 11 (x64) | Primary target. CI builds and tests on `windows-latest`. Tested on a Windows 11 PC through the CLI in PowerShell and Command Prompt. That testing found input bugs (lost first key, Ctrl+C, Ctrl+] detach), which are fixed, covered by Windows CI tests and re-checked on the PC. The desktop app has not been used by hand on Windows yet. |
 | macOS (Apple silicon and Intel) | CI builds, tests and verifies the app bundle's signature on `macos-latest`. Tested on an Apple silicon Mac: all tests pass, the app builds, passes a strict signature check and launches, and CLI sessions in zsh and bash were checked. |
-| Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 154 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
+| Linux (x64, glibc) | Built and tested on Ubuntu 24.04: 170 Rust tests, 11 UI tests, and the desktop app exercised by hand. |
 
 ARM64 Windows builds are planned and will be listed only after they run on ARM64 hardware.
 
@@ -295,6 +327,19 @@ termquorum host connect web1     # opens an SSH session and attaches
 
 TermQuorum never connects to a host whose key is unknown or has changed; there is no option to skip verification. Use `--auth key --key <path>` for a key file or `--auth password`; `termquorum host set-secret web1 password` (or `key-passphrase`) stores the secret in Windows Credential Manager, the macOS Keychain, or the Linux Secret Service. The desktop app's Add host dialog walks through the same scan, compare and trust steps.
 
+## Control plane and governance
+
+TermQuorum keeps two planes apart. The **control plane** (the daemon, its owner-only local IPC, the CLI, the desktop app and the scripting commands) decides who can start and drive sessions. The **governance plane** (managed policy, user policy, agent limits, QuorumGuard, signed approvals and the audit chain) decides whether an agent may run a command and proves what happened. Driving a session never grants the right to run agent commands without review, and an agent token gives no access to sessions.
+
+```text
+managed-policy.toml  (IT, machine-wide)   only tightens
+policy.toml          (user)               decides within that floor
+agents.toml          (per agent)          only tightens
+request              -> strictest decision wins -> signed approval if needed -> run -> signed audit record
+```
+
+The full design, with a side-by-side comparison with Superlogical Rex (taken from Rex's own documentation, including where Rex leads), is in [docs/CONTROL_PLANE.md](docs/CONTROL_PLANE.md).
+
 ## Security model
 
 - **Human and agent paths are separate.** Interactive sessions are unrestricted terminals. QuorumGuard governs agent jobs and hook-checked agent commands only.
@@ -303,6 +348,8 @@ TermQuorum never connects to a host whose key is unknown or has changed; there i
 - **Approvals bind to the request.** A vote signs the approval id, request digest, decision, reviewer and time. The digest covers the agent, target, executable, arguments, directory, environment and policy version. Approvals expire, are single use, and two approvals from the same key count once. AI agreement is never counted as approval.
 - **Tamper-evident, not tamper-proof.** Anyone with write access to the log and the signing key can write a new valid history. Export bundles and keep the head hash elsewhere to narrow that window.
 - **Local only.** No network listener in 0.1.0.
+- **Administrators set the floor.** A managed policy owned by root or Administrators can only tighten decisions. If it has the wrong owner or does not parse, TermQuorum locks down instead of ignoring it.
+- **No telemetry.** TermQuorum sends no usage data, crash reports or analytics anywhere, and the desktop app's content security policy only allows connections to the local daemon.
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
@@ -312,7 +359,7 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 - Installers are not signed with a publisher certificate. The macOS app has only an ad-hoc signature and is not notarized, so Gatekeeper rejects it; Windows SmartScreen will warn.
 - Agents run as your OS user. TermQuorum constrains what it executes for them, not what they can do on their own.
 - Secret redaction and prompt-injection detection are pattern based and will miss things.
-- WaitingForInput is not detected; sessions do not survive a reboot; there is no sandbox.
+- WaitingForInput is not detected; running processes do not survive a reboot (restorable sessions start again as new processes); there is no sandbox.
 - The workflow runner lives in the CLI process: if the CLI exits, running steps finish but no new steps start.
 - In the desktop app, links in terminal output are copied to the clipboard on Ctrl+click rather than opened.
 
@@ -363,18 +410,22 @@ Repository layout:
 | `crates/session-manager` | `termquorumd` |
 | `crates/cli` | `termquorum` |
 | `apps/desktop` | Desktop app (React, TypeScript, Vite, Tailwind, xterm.js; Rust bridge in `src-tauri`) |
-| `policies/` | Default QuorumGuard policy |
-| `docs/` | Research, architecture, threat model, requirements, roadmap, CLI reference |
+| `policies/` | Default QuorumGuard policy and an example managed policy |
+| `docs/` | Research, architecture, control plane and governance, threat model, requirements, roadmap, CLI reference |
 
 ## Roadmap
 
 0.1.0 covers phases 1 to 4: the terminal, persistent sessions, SSH, agents and QuorumGuard with audit. Next come Windows verification and signed installers, the MCP gateway, an optional AI copilot, the Time Machine replay UI, and the connector SDK. The plan is in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md); background research and comparisons are in [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md).
 
+## Adopters and feedback
+
+Using TermQuorum at a company, university or lab? Add yourself to [ADOPTERS.md](ADOPTERS.md) with a pull request; it helps others judge whether it fits them. Questions, ideas and pilot reports are welcome in [GitHub Discussions](https://github.com/sunilgentyala/termquorum/discussions); please report security problems privately as described in [SECURITY.md](SECURITY.md), not in Discussions.
+
 ## Contributing, security and license
 
 - Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Security reports: [SECURITY.md](SECURITY.md).
-- Changes: [CHANGELOG.md](CHANGELOG.md).
+- Changes: [CHANGELOG.md](CHANGELOG.md). How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 - Citation: [CITATION.cff](CITATION.cff).
 
 TermQuorum is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Sunil Gentyala.

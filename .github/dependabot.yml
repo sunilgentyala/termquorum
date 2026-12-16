@@ -10,7 +10,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # TypeScript and typescript-eslint must move together: a TypeScript
+    # update alone fails on typescript-eslint's peer dependency range.
+    groups:
+      typescript:
+        patterns: ["typescript", "typescript-eslint", "@typescript-eslint/*"]
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /packaging/pypi
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly

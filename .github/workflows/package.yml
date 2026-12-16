@@ -1,8 +1,12 @@
 name: Package
 
-# Builds unsigned installers and uploads them as workflow artifacts with
-# SHA-256 checksums and, on public repositories, build provenance
-# attestations. It never creates a GitHub release or publishes anywhere.
+# Builds unsigned installers and command line archives and uploads them as
+# workflow artifacts with SHA-256 checksums and, on public repositories,
+# build provenance attestations.
+#
+# On a v* tag it also creates a DRAFT GitHub release with those files.
+# A draft is visible only to people with write access; nothing is public
+# until a maintainer reviews the draft and presses Publish.
 on:
   workflow_dispatch:
   push:
@@ -66,10 +70,76 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ]; then
             (cd target/release/bundle/macos && zip -qry "$GITHUB_WORKSPACE/dist/TermQuorum-macos-app.zip" TermQuorum.app)
           fi
+          # Command line tools on their own, for servers and CI.
+          arch="$(uname -m)"
+          mkdir -p cli
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp target/release/termquorum.exe target/release/termquorumd.exe LICENSE cli/
+            (cd cli && 7z a -bd -tzip "$GITHUB_WORKSPACE/dist/termquorum-cli-windows-x86_64.zip" . >/dev/null)
+          else
+            cp target/release/termquorum target/release/termquorumd LICENSE cli/
+            os="$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')"
+            tar -czf "dist/termquorum-cli-${os}-${arch}.tar.gz" -C cli .
+          fi
           cd dist
           ls -la
           if command -v sha256sum >/dev/null; then sha256sum -- * > SHA256SUMS-${RUNNER_OS}.txt; else shasum -a 256 -- * > SHA256SUMS-${RUNNER_OS}.txt; fi
           cat SHA256SUMS-${RUNNER_OS}.txt
+      - name: Install on Linux and run
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y ./dist/TermQuorum_*_amd64.deb
+          termquorum version
+          termquorumd --version
+          export TERMQUORUM_HOME="$RUNNER_TEMP/tqhome"
+          set +e
+          xvfb-run -a timeout 15 termquorum-desktop
+          code=$?
+          set -e
+          echo "desktop app exit code $code (124 means it was still running after 15 seconds)"
+          test "$code" = 124
+      - name: Install on Windows (per-user NSIS installer) and run
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = Get-ChildItem dist -Filter "*-setup.exe" | Select-Object -First 1
+          Start-Process -Wait -FilePath $installer.FullName -ArgumentList "/S"
+          $dir = Join-Path $env:LOCALAPPDATA "TermQuorum"
+          Get-ChildItem $dir | Format-Table Name, Length
+          & (Join-Path $dir "termquorum.exe") version
+          if ($LASTEXITCODE -ne 0) { throw "termquorum.exe failed" }
+          & (Join-Path $dir "termquorumd.exe") --version
+          if ($LASTEXITCODE -ne 0) { throw "termquorumd.exe failed" }
+          $app = Get-ChildItem $dir -Filter "*.exe" | Where-Object { $_.Name -notmatch "^(termquorum|termquorumd|uninstall)\.exe$" } | Select-Object -First 1
+          $env:TERMQUORUM_HOME = Join-Path $env:RUNNER_TEMP "tqhome"
+          $proc = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 15
+          if ($proc.HasExited) { throw "the desktop app exited with code $($proc.ExitCode)" }
+          Write-Host "$($app.Name) was still running after 15 seconds"
+          Stop-Process -Id $proc.Id -Force
+      - name: Install on macOS (DMG) and run
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          dmg="$(ls dist/*.dmg | head -1)"
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          cp -R "$mnt/TermQuorum.app" "$RUNNER_TEMP/"
+          hdiutil detach "$mnt"
+          app="$RUNNER_TEMP/TermQuorum.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/termquorum" version
+          "$app/Contents/MacOS/termquorumd" --version
+          export TERMQUORUM_HOME="$RUNNER_TEMP/tqhome"
+          main="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          "$app/Contents/MacOS/$main" &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then wait "$pid"; echo "the desktop app exited early"; exit 1; fi
+          echo "$main was still running after 15 seconds"
+          kill "$pid"
       - name: Attest build provenance
         if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -80,3 +150,35 @@ jobs:
           name: termquorum-${{ runner.os }}-unsigned
           path: dist/
           if-no-files-found: error
+
+  draft-release:
+    name: Draft GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Write release notes from the changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/release-notes.py "${TAG#v}" > release-notes.md
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat artifacts/SHA256SUMS-*.txt > artifacts/SHA256SUMS.txt
+          rm artifacts/SHA256SUMS-*.txt
+          prerelease=""
+          case "$TAG" in v0.*|*-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag $prerelease \
+            --title "TermQuorum ${TAG#v}" --notes-file release-notes.md artifacts/*

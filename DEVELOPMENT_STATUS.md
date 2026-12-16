@@ -50,6 +50,18 @@ The 154 Rust tests break down as: QuorumGuard 52 (engine rules, shell analysis, 
 
 On Windows, 29 tests that need Unix (PTY round trips, the daemon and CLI end-to-end tests, the agent executor tests and the SSH tests) are not compiled, and 3 Windows-only PTY tests run instead. Porting those integration tests to Windows is a next task.
 
+### Control plane additions (Linux, 2026-12-16)
+
+The managed policy, scripting commands and restorable sessions were added after the comparison with Rex in [docs/CONTROL_PLANE.md](docs/CONTROL_PLANE.md).
+
+| Check | Result |
+| --- | --- |
+| `cargo test --workspace --locked` | 170 passed, 0 failed, 0 ignored (16 new: 9 managed policy unit tests, 1 engine test, 4 key and text helpers, 1 daemon restore test, 1 CLI scripting test) |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | Clean on Linux, and clean when checked for `x86_64-pc-windows-gnu` (compiled, not run) |
+| By hand with a temporary home | `session send`, `send-key ctrl+c`, `wait --for-text`, `wait --timeout` (exit 9), `capture`, `events`; a restorable session restored as a new process after `daemon stop` and `daemon start --restore`; driving `python3` with the scripting example in `docs/CLI.md` |
+
+Not yet done: the Windows owner check for the managed policy file has been compiled but not run on Windows, and no managed policy has been installed on the Windows PC or the Mac mini. Windows and macOS CI runs of these tests are recorded below once they pass.
+
 ### Checked by hand on Linux
 
 With the real daemon and real shells, under a virtual display:
@@ -90,6 +102,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 - Phase 3: agent registry, structured jobs, hooks, workflows.
 - Phase 4: QuorumGuard, approvals, executor, audit chain.
 - CI and security scanning workflows, passing on Windows, macOS and Linux. The packaging workflow has not run.
+- Control plane additions: managed policy, scripting commands and restorable sessions (Linux; see above).
 
 ## In progress
 
@@ -98,6 +111,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 
 ## Planned
 
+- Managed policy from macOS configuration profiles and Windows Group Policy registry keys; programs reporting their own restart command; WaitingForInput detection through a program status protocol.
 - Saved workspaces, bookmarks, desktop notifications, font family choice.
 - WaitingForInput detection.
 - SFTP, jump hosts, port forwarding, host import and export, verified PowerShell Remoting and WinRM.
@@ -123,7 +137,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 - Windows-specific code paths now run in CI and on one Windows 11 PC, but named pipe access from a second user account, DPAPI, Credential Manager, WSL and Git Bash discovery have not been exercised.
 - The NSIS installer installs per user without administrator rights; the MSI installs per machine and needs administrator rights.
 - Installers are not signed with a publisher certificate. The macOS app has an ad-hoc signature only and is not notarized, so Gatekeeper rejects it; Windows SmartScreen will warn.
-- Sessions do not survive a reboot or a daemon stop.
+- Running processes do not survive a reboot or a daemon stop. Sessions marked restorable are started again as new processes; nothing starts the daemon at login unless the user sets that up.
 
 ## Security limitations
 
@@ -140,6 +154,14 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 3. Look into the Command Prompt exit code after an interrupted command.
 4. Port the Unix-only integration tests (daemon, CLI, executor, PTY) to Windows.
 5. Record the results here, then decide on signed installers.
+
+## GitHub repository About and topics
+
+About description (Settings is not reachable from this build environment, so the maintainer sets it):
+
+> One Terminal. Many Agents. Trusted Execution. Open-source, Windows-first terminal where AI agent commands pass a deterministic policy engine, risky ones wait for signed human approval, and every decision lands in a signed audit log.
+
+Website: `https://sunilgentyala.github.io/termquorum/`
 
 ## GitHub repository topics
 

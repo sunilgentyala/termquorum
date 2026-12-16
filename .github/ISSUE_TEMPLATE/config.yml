@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/sunilgentyala/termquorum/security/advisories/new
     about: Please report vulnerabilities privately, as described in SECURITY.md.
+  - name: Questions, feedback and pilot reports
+    url: https://github.com/sunilgentyala/termquorum/discussions
+    about: Ask questions, share feedback or describe how your organization uses TermQuorum.

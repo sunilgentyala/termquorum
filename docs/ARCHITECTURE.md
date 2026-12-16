@@ -98,6 +98,7 @@ Boundaries:
 2. **Agent boundary.** An agent that wants managed execution authenticates with its own agent token. Tokens are stored only as SHA-256 hashes in `agents.toml` and compared in constant time. An agent token cannot approve anything.
 3. **Reviewer boundary.** Approvals are Ed25519 signatures made with a reviewer key. The daemon checks each signature against the public keys registered in the policy file. Two approvals count as two reviewers only if they come from two distinct registered keys.
 4. **Human terminal boundary.** Interactive sessions the user opens are unrestricted. QuorumGuard does not inspect them, and the UI labels them as such. Only agent jobs and hook-checked agent commands are policy-managed.
+5. **Administrator boundary.** A managed policy file, owned by root or Administrators at a fixed machine-wide path, sits above each user's policy. The daemon checks the file's owner and permissions before trusting it; a file that fails the check or does not parse puts TermQuorum in lockdown (agents denied, SSH refused, sessions recorded). See [CONTROL_PLANE.md](CONTROL_PLANE.md#managed-policy).
 
 ## 5. Session engine
 
@@ -126,7 +127,7 @@ Four recovery notions are kept separate:
 
 1. **Reconnecting to a surviving process.** Supported while the daemon runs: close the window, reopen, reattach.
 2. **Restoring terminal history.** Supported from the in-memory buffer while the daemon runs, and from an optional recording file after it stops.
-3. **Restarting an interrupted application.** A profile can be relaunched; this starts a new process, not the old one.
+3. **Restarting an interrupted application.** A profile can be relaunched; this starts a new process, not the old one. A session created with `--restorable` (or an SSH connection opened with `--restorable`) is saved in `restorable-sessions.json` in the data directory: its name, profile or command, working folder, environment class, recording choice and host. `session restore`, `daemon start --restore` or `restore_on_start = true` in `config.toml` starts each saved session again as a new process. Running sessions are skipped; a session you stop or remove is forgotten. The file holds command lines, so commands with secrets in their arguments should not be made restorable.
 4. **Application-level checkpoint and recovery.** Only possible when an application implements it. TermQuorum does not claim to checkpoint arbitrary processes, and nothing survives a host reboot.
 
 ## 6. IPC protocol
@@ -134,6 +135,8 @@ Four recovery notions are kept separate:
 Frames are a 4-byte big-endian length followed by a UTF-8 JSON document, with a 16 MiB frame limit. The first frame from a client must be `Hello { token, client }`. Requests carry a numeric id; responses echo it. Events (session output, state changes, approval changes) are pushed without an id. Terminal bytes travel base64-encoded. Types are defined in `crates/protocol/src/types.rs`, framing in `frame.rs`.
 
 ## 7. QuorumGuard
+
+The control plane (who can drive sessions) and the governance plane (whether an agent may act) are described together, with a comparison to Rex, in [CONTROL_PLANE.md](CONTROL_PLANE.md).
 
 QuorumGuard is the enforcement path for every managed agent execution. Its steps map one to one to the specification:
 
@@ -144,6 +147,7 @@ QuorumGuard is the enforcement path for every managed agent execution. Its steps
 | 3. Normalize | Executable basename lowercased, Windows extensions stripped, cwd made absolute and checked, shell strings analyzed |
 | 4. Validate permissions | Agent's allowed environments and executables from `agents.toml` |
 | 5. Environment policy | Per-class settings in the policy file (development, testing, staging, production, restricted) |
+| 5a. Managed policy | The administrator's managed policy, if present: agents or programs off, minimum decision per environment class. It can only make the decision stricter. |
 | 6. Risk | Deterministic rules produce LOW, MEDIUM, HIGH or CRITICAL with reasons |
 | 7. Independent review | `REQUIRE_INDEPENDENT_REVIEW` needs approvals from distinct registered reviewer keys |
 | 8. Human approval | `REQUIRE_APPROVAL` needs at least one human reviewer signature |

@@ -1,0 +1,7 @@
+target/
+**/node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/binaries/
+packaging/pypi/termquorum.data/
+packaging/pypi/dist/
+.git/

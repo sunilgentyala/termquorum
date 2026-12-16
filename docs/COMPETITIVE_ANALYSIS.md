@@ -1,6 +1,6 @@
 # Competitive Analysis
 
-Accessed: 2026-12-15 unless a row says otherwise.
+Accessed: 2026-12-15 unless a row says otherwise. The Rex rows were re-checked on 2026-12-16.
 
 ## Method and limits
 
@@ -36,7 +36,10 @@ Legend: "Doc" means the product's own documentation states the capability. "Not 
 | Signed, verifiable execution audit | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Built (hash chain plus Ed25519) |
 | RDP | Not stated | Not stated | Not stated | Not stated | Not stated | Doc | Not stated | Doc | Planned |
 | X11 server | Not stated | Not stated | Not stated | Not stated | Not stated | Doc | Not stated | Not stated | Not planned |
-| Scripting | Doc (Lua) | Not stated | Not stated | Not stated on page read | Not stated on page read | Not stated | Doc | Not stated | CLI with JSON output |
+| Scripting | Doc (Lua and `rex` CLI) | Not stated | Not stated | Not stated on page read | Not stated on page read | Not stated | Doc | Not stated | CLI: send, send-key, capture, wait, events, JSON output |
+| Administrator-owned machine policy | Doc (device policy for remote features) | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Doc (role-based access control) | Built (managed policy for agents, SSH, programs, recording) |
+| Restart sessions after the session host restarts | Doc (restart commands) | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Not stated | Built (restorable sessions, new processes) |
+| Remote or mobile clients | Doc | Not stated | Not stated | Doc (TLS and SSH domains) | Doc (reattach from another terminal) | Not stated | Not stated | Not stated | None |
 
 ## Where TermQuorum's goals differ
 
@@ -47,3 +50,5 @@ The products above are mature terminals and connection managers. TermQuorum does
 3. Every managed execution leaves a signed, hash-chained record that a third party can verify offline with `termquorum audit verify`.
 
 Whether this is useful to a given team is for that team to judge; this document does not claim it.
+
+A closer, side-by-side comparison of TermQuorum's control plane and governance with Rex, including where Rex leads, is in [CONTROL_PLANE.md](CONTROL_PLANE.md#4-compared-with-rex).
