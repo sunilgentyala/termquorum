@@ -38,13 +38,8 @@
           BackgroundColor="transparent"
           Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png" />
-    </Application>
-    <!-- Puts the termquorum command on PATH, without a Start menu entry. -->
-    <Application Id="Cli" Executable="termquorum.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="TermQuorum CLI" Description="TermQuorum command line"
-          BackgroundColor="transparent" AppListEntry="none"
-          Square150x150Logo="Assets\Square150x150Logo.png"
-          Square44x44Logo="Assets\Square44x44Logo.png" />
+      <!-- Puts the termquorum command on PATH. It belongs to this entry because
+           the Store refuses a second, hidden one. -->
       <Extensions>
         <uap5:Extension Category="windows.appExecutionAlias" Executable="termquorum.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>

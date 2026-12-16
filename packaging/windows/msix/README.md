@@ -1,11 +1,15 @@
 # Microsoft Store package
 
-Status: not submitted. Tested on 2026-12-16 on a Windows 11 PC with Developer Mode, registered from the unpacked package:
+Status: draft complete in Partner Center, not submitted. Tested on 2026-12-16 on a Windows 11 PC with Developer Mode, registered from the unpacked package:
 
 - The `termquorum` command works and uses the daemon inside the package.
 - Files under `%APPDATA%` and `%LOCALAPPDATA%` and an `HKCU` value written from a TermQuorum shell were visible outside the package, without `unvirtualizedResources`. The daemon used a separate `TERMQUORUM_HOME` for this.
 - The desktop app starts and its window responds. It was not used by hand; it attached to an existing installation's daemon.
 - Uninstalling removed the command and the package data and ended the package's daemon.
+
+The Store refuses a hidden second app entry (`AppListEntry="none"`), so the `termquorum` alias now belongs to the main entry. After that change the command and the Start menu entry were checked again and the package uninstalled cleanly; the desktop app was not relaunched.
+
+The browser upload tool used for the first submission is limited to 10.4 MB, so the `.msix` was zipped into an `.msixupload`, which Partner Center accepts.
 
 Not tested: a first run with the default data location on a PC that never had TermQuorum.
 
