@@ -171,7 +171,7 @@ About description (Settings is not reachable from this build environment, so the
 
 > One Terminal. Many Agents. Trusted Execution. Open-source, Windows-first terminal where AI agent commands pass a deterministic policy engine, risky ones wait for signed human approval, and every decision lands in a signed audit log.
 
-Website: `https://sunilgentyala.github.io/termquorum/`
+Website: `https://sunilgentyala.com/termquorum/`
 
 ## GitHub repository topics
 

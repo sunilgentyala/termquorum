@@ -38,7 +38,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://sunilgentyala.github.io/termquorum/"
+Homepage = "https://sunilgentyala.com/termquorum/"
 Source = "https://github.com/sunilgentyala/termquorum"
 Documentation = "https://github.com/sunilgentyala/termquorum/blob/main/docs/CLI.md"
 Changelog = "https://github.com/sunilgentyala/termquorum/blob/main/CHANGELOG.md"

@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find target/release/bundle -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} dist/ \;
+          find target/release/bundle -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) ! -name 'linuxdeploy*' -exec cp {} dist/ \;
           if [ "$RUNNER_OS" = "macOS" ]; then
             (cd target/release/bundle/macos && zip -qry "$GITHUB_WORKSPACE/dist/TermQuorum-macos-app.zip" TermQuorum.app)
           fi
