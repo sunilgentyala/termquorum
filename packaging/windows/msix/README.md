@@ -1,6 +1,13 @@
 # Microsoft Store package
 
-Status: the package builds. It has **not** been installed, tested or submitted.
+Status: not submitted. Tested on 2026-12-16 on a Windows 11 PC with Developer Mode, registered from the unpacked package:
+
+- The `termquorum` command works and uses the daemon inside the package.
+- Files under `%APPDATA%` and `%LOCALAPPDATA%` and an `HKCU` value written from a TermQuorum shell were visible outside the package, without `unvirtualizedResources`. The daemon used a separate `TERMQUORUM_HOME` for this.
+- The desktop app starts and its window responds. It was not used by hand; it attached to an existing installation's daemon.
+- Uninstalling removed the command and the package data and ended the package's daemon.
+
+Not tested: a first run with the default data location on a PC that never had TermQuorum.
 
 1. The name `TermQuorum` is reserved in Partner Center (Store ID `9N8GV64VTTHW`). The reservation lapses if nothing is submitted within three months of 2026-12-16.
 2. The package identity is filled in as the default in `build-msix.ps1`.
