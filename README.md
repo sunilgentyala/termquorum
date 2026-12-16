@@ -124,7 +124,7 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented. Named pipe and Job Objects run on a Windows 11 PC and in Windows CI; Credential Manager and DPAPI not yet checked on their own |
 | Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
 | Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Built in CI on all three; the NSIS, DMG and DEB installers are installed and launched in CI. Published on the v0.1.0 pre-release. |
-| Packaging | `pip install termquorum` wheels (Windows, macOS, Linux) and a command line container image | Built and test-installed in CI. Not yet published. |
+| Packaging | `pip install termquorum` wheels (Windows, macOS, Linux) and a command line container image | Built and test-installed in CI. Wheels are on [PyPI](https://pypi.org/project/termquorum/); the container image is not publicly published. |
 | Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
 
 ## Supported platforms
@@ -182,7 +182,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 | Windows 10 and 11 (x64) | [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | If SmartScreen warns, choose **More info**, then **Run anyway**. |
 | Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.0_amd64.deb`, or make the AppImage executable and run it. |
 
-Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. The `pip install termquorum` package is not published yet. To avoid unsigned binaries, build from source.
+Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
 
 ### Prerequisites
 

@@ -80,7 +80,7 @@ GitHub Actions at `d2bcf7a`, all passed:
 | Tag `v0.1.0` | Points at `e655eb5`, tagged by Sunil Gentyala |
 | GitHub release | The `Package` workflow built the installers from the tag, and the pre-release was published on 2026-12-16. Installers have no publisher signature. |
 | Container | `ghcr.io/sunilgentyala/termquorum:0.1.0` pushed from the tag after the build, non-root and policy checks passed. A new GHCR package starts private. |
-| PyPI | Wheels built from the tag for four platforms. Not published. |
+| PyPI | 0.1.0 wheels for four platforms were published on 2026-12-16 at https://pypi.org/project/termquorum/. The Windows wheel was installed from PyPI on the maintainer's Windows 11 PC and ran `termquorum version`, `termquorumd --version` and a policy check. |
 
 Not yet done: the Windows owner check for the managed policy file has been compiled but not run against a real managed policy on Windows, and no managed policy has been installed on the Windows PC or the Mac mini. The desktop app has still not been used by hand on Windows or macOS.
 
