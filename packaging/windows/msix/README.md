@@ -1,6 +1,6 @@
 # Microsoft Store package
 
-Status: draft complete in Partner Center, not submitted. Tested on 2026-12-16 on a Windows 11 PC with Developer Mode, registered from the unpacked package:
+Status: submitted for certification on 2026-12-16; not yet published. Tested on 2026-12-16 on a Windows 11 PC with Developer Mode, registered from the unpacked package:
 
 - The `termquorum` command works and uses the daemon inside the package.
 - Files under `%APPDATA%` and `%LOCALAPPDATA%` and an `HKCU` value written from a TermQuorum shell were visible outside the package, without `unvirtualizedResources`. The daemon used a separate `TERMQUORUM_HOME` for this.
