@@ -385,9 +385,9 @@ npx tauri build --config src-tauri/tauri.bundle.conf.json</pre></li>
       <table>
         <thead><tr><th>Platform</th><th>Automated tests (CI)</th><th>Used by hand</th></tr></thead>
         <tbody>
-          <tr><td>Linux</td><td>Build, lint and 150 Rust tests pass; desktop app builds</td><td>Yes: shells, splits, approvals, audit, reattach</td></tr>
-          <tr><td>macOS</td><td>Build, lint and 150 Rust tests pass; app bundle builds and passes a strict signature check</td><td>Tests run and the app launched on an Apple silicon Mac; not yet used day to day</td></tr>
-          <tr><td>Windows 10 and 11</td><td>Build, lint and 124 Rust tests pass, including Windows-only terminal input tests</td><td>CLI sessions on a Windows 11 PC; the bugs it found are fixed; desktop app not yet used by hand</td></tr>
+          <tr><td>Linux</td><td>Build, lint and 166 Rust tests pass; the .deb installs and the desktop app starts</td><td>Yes: shells, splits, approvals, audit, reattach</td></tr>
+          <tr><td>macOS</td><td>Build, lint and 166 Rust tests pass; the app from the DMG passes a strict signature check and starts</td><td>Tests run and the app launched on an Apple silicon Mac; not yet used day to day</td></tr>
+          <tr><td>Windows 10 and 11</td><td>Build, lint and 136 Rust tests pass, including Windows-only terminal input tests; the NSIS installer installs and the desktop app starts</td><td>CLI sessions on a Windows 11 PC; the bugs it found are fixed; desktop app not yet used by hand</td></tr>
         </tbody>
       </table>
     </div>

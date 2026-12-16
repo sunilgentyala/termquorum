@@ -11,7 +11,7 @@ This file says exactly what works, what was tested where, and what is missing. I
 | Linux x86_64 (Ubuntu 24.04, cloud container) | Full Rust test suite, UI tests, lint and type checks, `cargo deny`, a release build of the Linux `.deb`, and the desktop app driven by hand under a virtual display | Passed (details below) |
 | Windows 11 Pro x64 (10.0.26300), the maintainer's PC, commit `94b4960` | Rust tests, release build, UI tests, NSIS installer build, and the CLI used by hand to attach to sessions | 115 Rust tests and 11 UI tests passed; the installer built. Hand use found three input bugs, fixed in `bf68159` (see below). The desktop app was not run by hand. |
 | macOS 27.2.1 on Apple silicon (arm64), the maintainer's Mac mini, commit `ea03ae7` | Rust tests, UI tests, app bundle build and launch, `codesign` and Gatekeeper checks | 147 Rust tests and 11 UI tests passed; the app built and launched. The bundle failed `codesign --verify --deep --strict`; fixed in `1ab17bf` (see below). |
-| GitHub Actions: `ubuntu-latest`, `windows-latest`, `macos-latest`, commit `bf68159` | Format, clippy, Rust tests, desktop lint, type check, UI tests and bridge tests on all three; macOS also builds the app bundle and verifies its signature | All jobs passed: 150 Rust tests on Linux and macOS, 124 on Windows, plus 4 desktop bridge tests and 11 UI tests on each |
+| GitHub Actions: `ubuntu-latest`, `windows-latest`, `macos-latest`, commit `bf68159` | Format, clippy, Rust tests, desktop lint, type check, UI tests and bridge tests on all three; macOS also builds the app bundle and verifies its signature | All jobs passed: 150 Rust tests on Linux and macOS, 124 on Windows, plus 11 UI tests on each and 4 desktop bridge tests on Linux and macOS (the bridge tests are Unix only) |
 
 The fixes below were made after those first runs. Both machines were then re-checked at commit `0f461f9`:
 
@@ -60,7 +60,17 @@ The managed policy, scripting commands and restorable sessions were added after 
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Clean on Linux, and clean when checked for `x86_64-pc-windows-gnu` (compiled, not run) |
 | By hand with a temporary home | `session send`, `send-key ctrl+c`, `wait --for-text`, `wait --timeout` (exit 9), `capture`, `events`; a restorable session restored as a new process after `daemon stop` and `daemon start --restore`; driving `python3` with the scripting example in `docs/CLI.md` |
 
-Not yet done: the Windows owner check for the managed policy file has been compiled but not run on Windows, and no managed policy has been installed on the Windows PC or the Mac mini. Windows and macOS CI runs of these tests are recorded below once they pass.
+GitHub Actions at `d2bcf7a`, all passed:
+
+| Workflow | Result |
+| --- | --- |
+| CI | 166 Rust tests on Linux and macOS and 136 on Windows (the Unix-only daemon, CLI, executor and PTY tests do not run there); 11 UI tests on all three; 4 desktop bridge tests on Linux and macOS |
+| Security | `cargo deny`, `npm audit`, gitleaks secret scan over the full history and SBOM passed. CodeQL is skipped while the repository is private. |
+| Package | Installers built on all three. Each was then installed on a clean runner and started: the Linux `.deb` with `apt`, the per-user NSIS installer on Windows with `/S`, and the macOS app copied from the DMG (after `codesign --verify --deep --strict`). `termquorum version` and `termquorumd --version` ran from the installed copy, and the desktop app was still running 15 seconds after start on all three (Linux under a virtual display). That is a launch check, not hands-on use. |
+| PyPI | Wheels built for Linux x86_64 (manylinux 2.28), Windows x86_64, macOS arm64 and macOS x86_64. Each except macOS x86_64 was installed into a fresh virtual environment and ran `termquorum version`, `termquorumd --version` and a policy check. Nothing was published. |
+| Container | Image built, runs as a non-root user and evaluates a policy check. Nothing was pushed. |
+
+Not yet done: the Windows owner check for the managed policy file has been compiled but not run against a real managed policy on Windows, and no managed policy has been installed on the Windows PC or the Mac mini. The desktop app has still not been used by hand on Windows or macOS.
 
 ### Checked by hand on Linux
 
