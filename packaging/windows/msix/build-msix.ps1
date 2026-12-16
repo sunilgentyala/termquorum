@@ -3,16 +3,17 @@
 Builds the Microsoft Store package from already built TermQuorum programs.
 
 .EXAMPLE
-./build-msix.ps1 -BinDir C:\tq -IdentityName 12345Publisher.TermQuorum -Publisher "CN=00000000-0000-0000-0000-000000000000" -PublisherDisplayName "Your name"
+./build-msix.ps1 -BinDir C:\tq
 
 The package is not signed: the Store signs it after certification.
 #>
 param(
     [Parameter(Mandatory)] [string] $BinDir,
-    [Parameter(Mandatory)] [string] $IdentityName,
-    [Parameter(Mandatory)] [string] $Publisher,
-    [Parameter(Mandatory)] [string] $PublisherDisplayName,
-    [string] $Version = "0.1.0.0",
+    [string] $IdentityName = "SunilGentyala.TermQuorum",
+    [string] $Publisher = "CN=05431F67-B6EE-4C64-A215-85A8D3CF92CE",
+    [string] $PublisherDisplayName = "Sunil Gentyala",
+    # The Store does not accept a major version of 0, so app 0.1.0 is package 1.0.0.0.
+    [string] $Version = "1.0.0.0",
     [string] $OutFile = "TermQuorum_${Version}_x64.msix"
 )
 $ErrorActionPreference = "Stop"
