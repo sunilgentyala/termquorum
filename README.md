@@ -170,7 +170,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 
 ## Install
 
-Prebuilt installers are not published yet. The `Package` workflow builds installers without a publisher signature as workflow artifacts; a signed release will be announced only when one exists. Until then, build from source.
+Version 0.1.0 installers for Windows (x64), macOS (Apple silicon) and Linux (x64), plus command line archives, are attached to the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0) once the maintainer publishes it. They have **no publisher signature**: Windows SmartScreen warns, and macOS Gatekeeper rejects the app because it is not notarized. Check each file against `SHA256SUMS.txt` before running it. The `pip install termquorum` package is not published yet. To avoid unsigned binaries, build from source.
 
 ### Prerequisites
 

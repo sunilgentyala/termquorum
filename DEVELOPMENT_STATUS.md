@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: 2026-12-15, for version 0.1.0 (not yet released).
+Last updated: 2026-12-16, for version 0.1.0.
 
 This file says exactly what works, what was tested where, and what is missing. If anything here disagrees with another document, this file is the one to trust; please report the mismatch.
 
@@ -69,6 +69,18 @@ GitHub Actions at `d2bcf7a`, all passed:
 | Package | Installers built on all three. Each was then installed on a clean runner and started: the Linux `.deb` with `apt`, the per-user NSIS installer on Windows with `/S`, and the macOS app copied from the DMG (after `codesign --verify --deep --strict`). `termquorum version` and `termquorumd --version` ran from the installed copy, and the desktop app was still running 15 seconds after start on all three (Linux under a virtual display). That is a launch check, not hands-on use. |
 | PyPI | Wheels built for Linux x86_64 (manylinux 2.28), Windows x86_64, macOS arm64 and macOS x86_64. Each except macOS x86_64 was installed into a fresh virtual environment and ran `termquorum version`, `termquorumd --version` and a policy check. Nothing was published. |
 | Container | Image built, runs as a non-root user and evaluates a policy check. Nothing was pushed. |
+
+### Release state (2026-12-16)
+
+| Item | State |
+| --- | --- |
+| Repository | Public since 2026-12-16 |
+| Security workflow after going public | `cargo deny`, `npm audit`, gitleaks, SBOM and CodeQL (Rust, JavaScript and TypeScript, Actions) all passed |
+| Website | Deployed by the Pages workflow to `https://sunilgentyala.com/termquorum/` |
+| Tag `v0.1.0` | Points at `e655eb5`, tagged by Sunil Gentyala |
+| GitHub release | The `Package` workflow built the installers from the tag and created a draft pre-release; the maintainer reviews and publishes it. Installers have no publisher signature. |
+| Container | `ghcr.io/sunilgentyala/termquorum:0.1.0` pushed from the tag after the build, non-root and policy checks passed. A new GHCR package starts private. |
+| PyPI | Wheels built from the tag for four platforms. Not published. |
 
 Not yet done: the Windows owner check for the managed policy file has been compiled but not run against a real managed policy on Windows, and no managed policy has been installed on the Windows PC or the Mac mini. The desktop app has still not been used by hand on Windows or macOS.
 
