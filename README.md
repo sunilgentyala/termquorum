@@ -20,7 +20,7 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 &nbsp;
 <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><img src="docs/download/windows.svg" alt="Download for Windows 10 and 11 (x64)" width="240" height="60"></a>
 
-<sub>0.1.0 pre-release, not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a></sub>
+<sub>0.1.0 pre-release, not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
 
 </div>
 
@@ -433,6 +433,10 @@ Repository layout:
 ## Adopters and feedback
 
 Using TermQuorum at a company, university or lab? Add yourself to [ADOPTERS.md](ADOPTERS.md) with a pull request; it helps others judge whether it fits them. Questions, ideas and pilot reports are welcome in [GitHub Discussions](https://github.com/sunilgentyala/termquorum/discussions); please report security problems privately as described in [SECURITY.md](SECURITY.md), not in Discussions.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). The application is pending, and the 0.1.0 installers are not signed. Roles, privacy and uninstall steps are in the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Contributing, security and license
 

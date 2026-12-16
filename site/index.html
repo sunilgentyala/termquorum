@@ -173,7 +173,7 @@ footer .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.78c.02 2.6 2.28 3.46 2.3 3.47-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.46 2.09-2.64 2.11-1.15.02-1.52-.68-2.84-.68s-1.73.66-2.82.7c-1.13.05-2-1.13-2.72-2.18-1.48-2.14-2.61-6.04-1.09-8.67.75-1.31 2.1-2.13 3.56-2.16 1.11-.02 2.16.75 2.84.75.68 0 1.95-.92 3.29-.79.56.02 2.13.23 3.14 1.7-.08.05-1.87 1.09-1.83 3.3zM14.2 6.39c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.66.97.08 1.96-.49 2.56-1.22z"/></svg><span><b>Download for macOS</b><small>Apple silicon, .dmg</small></span></a>
       <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><span><b>Download for Windows</b><small>Windows 10/11 x64, .exe</small></span></a>
     </div>
-    <p class="dlnote">0.1.0 pre-release, not publisher signed: <a href="#install">first launch steps</a>. <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a>.</p>
+    <p class="dlnote">0.1.0 pre-release, not publisher signed: <a href="#install">first launch steps</a>. <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a>. <a href="#code-signing">Code signing policy</a>.</p>
     <div class="cta">
       <a class="btn" href="#install">Build from source</a>
       <a class="btn" href="https://github.com/sunilgentyala/termquorum">View on GitHub</a>
@@ -410,6 +410,14 @@ npx tauri build --config src-tauri/tauri.bundle.conf.json</pre></li>
       </table>
     </div>
     <div class="note" style="margin-top:18px">Known limits: agents run as your OS user, so hooks only guard agents that call them; the audit log is tamper-evident, not tamper-proof; secret and injection detection is pattern based; installers have no publisher signature; there is no sandbox yet.</div>
+  </div>
+</section>
+
+<section id="code-signing">
+  <div class="wrap">
+    <h2>Code signing policy</h2>
+    <p class="sub">Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>. The application is pending, and the 0.1.0 installers are not signed.</p>
+    <p>Committers, reviewers and approvers: <a href="https://github.com/sunilgentyala">Sunil Gentyala</a>. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the <a href="https://github.com/sunilgentyala/termquorum/blob/main/CODE_SIGNING_POLICY.md">full policy</a>, including uninstall steps.</p>
   </div>
 </section>
 
