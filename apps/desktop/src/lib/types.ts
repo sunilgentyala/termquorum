@@ -41,6 +41,8 @@ export interface SessionInfo {
   pid: number | null;
   scrollback_bytes: number;
   recording: boolean;
+  /** Saved so `session restore` can start it again after a daemon restart. */
+  restorable?: boolean;
 }
 
 export interface CreateSession {
@@ -52,6 +54,7 @@ export interface CreateSession {
   rows: number;
   environment: EnvironmentClass;
   record: boolean;
+  restorable?: boolean;
 }
 
 export type HostAuth = { method: "agent" } | { method: "key"; path: string } | { method: "password" };

@@ -10,6 +10,7 @@ mod attach;
 mod hook;
 mod output;
 mod replay;
+mod script;
 mod workflow;
 
 use std::path::{Path, PathBuf};
@@ -35,6 +36,8 @@ pub mod exit {
     pub const NOT_FOUND: i32 = 6;
     pub const VERIFY_FAILED: i32 = 7;
     pub const HOST_KEY: i32 = 8;
+    /// `session wait` ran out of time.
+    pub const TIMEOUT: i32 = 9;
 }
 
 /// An error that carries its exit code.
@@ -132,12 +135,22 @@ enum Command {
     },
     /// Replay a session recording (asciicast v2) in this terminal.
     Replay(replay::ReplayArgs),
+    /// Print daemon events (session state, approvals, jobs, audit) as they happen.
+    Events {
+        /// Stop after this many events.
+        #[arg(long)]
+        count: Option<usize>,
+    },
 }
 
 #[derive(Subcommand)]
 enum DaemonCmd {
     /// Start the daemon in the background.
-    Start,
+    Start {
+        /// Then start every session saved as restorable.
+        #[arg(long)]
+        restore: bool,
+    },
     /// Ask the daemon to stop. Running sessions end with it.
     Stop,
     /// Print the daemon's status.
@@ -162,6 +175,46 @@ enum SessionCmd {
     Remove { id: String },
     /// List session recordings.
     Recordings,
+    /// Type text into a session (from the argument, or stdin if none).
+    Send {
+        id: String,
+        text: Option<String>,
+        /// Press Enter after the text.
+        #[arg(long)]
+        submit: bool,
+    },
+    /// Press named keys in a session, such as enter, tab, up or ctrl+c.
+    SendKey {
+        id: String,
+        #[arg(required = true)]
+        keys: Vec<String>,
+    },
+    /// Print a session's screen and scrollback as plain text.
+    Capture {
+        id: String,
+        /// Print the bytes as received, with terminal control sequences.
+        #[arg(long)]
+        raw: bool,
+        /// Only the last N lines.
+        #[arg(long)]
+        lines: Option<usize>,
+    },
+    /// Start saved restorable sessions again, as new processes (all if no names).
+    Restore { names: Vec<String> },
+    /// List sessions saved as restorable.
+    Restorable,
+    /// Stop saving a session as restorable.
+    Forget { name: String },
+    /// Wait until a session ends (exit code is the session's), or until text appears.
+    Wait {
+        id: String,
+        /// Wait for this text in the session's output instead of for its end.
+        #[arg(long = "for-text")]
+        for_text: Option<String>,
+        /// Give up after this many seconds (exit code 9).
+        #[arg(long)]
+        timeout: Option<f64>,
+    },
 }
 
 #[derive(Args)]
@@ -182,6 +235,10 @@ struct CreateArgs {
     /// Attach after creating.
     #[arg(long, short)]
     attach: bool,
+    /// Save how the session was started so `session restore` can start it
+    /// again after the daemon restarts (as a new process).
+    #[arg(long)]
+    restorable: bool,
     /// Program and arguments to run instead of a profile.
     #[arg(last = true)]
     command: Vec<String>,
@@ -211,6 +268,9 @@ enum HostCmd {
         name: String,
         #[arg(long)]
         detached: bool,
+        /// Save the connection so `session restore` can open it again.
+        #[arg(long)]
+        restorable: bool,
     },
     /// Store this host's password or key passphrase in the OS credential store.
     SetSecret {
@@ -346,6 +406,9 @@ enum PolicyCmd {
     Init,
     /// Check a policy file for errors.
     Validate { file: PathBuf },
+    /// Show the machine's managed policy (set by an administrator). Needs no
+    /// daemon. Exits 1 when the file is not trusted or not valid.
+    Managed,
 }
 
 #[derive(Args)]
@@ -641,6 +704,10 @@ async fn run(cli: Cli) -> Result<i32> {
         Command::Audit(c) => audit_cmd(&ctx, c).await,
         Command::Hook { .. } => unreachable!("handled before the runtime starts"),
         Command::Replay(a) => replay::run(&a),
+        Command::Events { count } => {
+            let (_c, rx) = ctx.client().await?;
+            script::events(rx, ctx.out.json, count).await
+        }
     }
 }
 
@@ -710,16 +777,25 @@ use termquorum_credentials::SecretStore;
 
 async fn daemon_cmd(ctx: &Ctx, c: DaemonCmd) -> Result<i32> {
     match c {
-        DaemonCmd::Start => {
-            if Client::connect(&ctx.paths, "cli").await.is_ok() {
-                ctx.out.message("the daemon is already running");
-                return Ok(exit::OK);
-            }
-            let c = Ctx { paths: ctx.paths.clone(), home: ctx.home.clone(), out: Out { json: ctx.out.json }, autostart: true };
-            let (client, _) = c.client().await?;
-            let st: DaemonStatus = client.call(Request::Status).await.map_err(rpc_err)?;
-            ctx.out.value(&st, || format!("daemon started, pid {}", st.pid));
-            Ok(exit::OK)
+        DaemonCmd::Start { restore } => {
+            let client = if let Ok((client, _)) = Client::connect(&ctx.paths, "cli").await {
+                if !restore {
+                    ctx.out.message("the daemon is already running");
+                    return Ok(exit::OK);
+                }
+                client
+            } else {
+                let c = Ctx { paths: ctx.paths.clone(), home: ctx.home.clone(), out: Out { json: ctx.out.json }, autostart: true };
+                let (client, _) = c.client().await?;
+                let st: DaemonStatus = client.call(Request::Status).await.map_err(rpc_err)?;
+                if !restore {
+                    ctx.out.value(&st, || format!("daemon started, pid {}", st.pid));
+                    return Ok(exit::OK);
+                }
+                eprintln!("daemon started, pid {}", st.pid);
+                client
+            };
+            restore_sessions(ctx, &client, Vec::new()).await
         }
         DaemonCmd::Stop => {
             let (client, _) = Client::connect(&ctx.paths, "cli").await.map_err(rpc_err)?;
@@ -817,6 +893,7 @@ async fn session_cmd(ctx: &Ctx, cmd: SessionCmd) -> Result<i32> {
                     rows,
                     environment: a.env,
                     record: a.record,
+                    restorable: a.restorable,
                 }))
                 .await
                 .map_err(rpc_err)?;
@@ -849,9 +926,72 @@ async fn session_cmd(ctx: &Ctx, cmd: SessionCmd) -> Result<i32> {
             let _: serde_json::Value = c.call(Request::Remove { session_id: s.id.clone() }).await.map_err(rpc_err)?;
             ctx.out.message(&format!("removed {}", s.name));
         }
+        SessionCmd::Send { id, text, submit } => {
+            let s = resolve_session(&c, &id).await?;
+            return script::send(&c, &s, text, submit).await;
+        }
+        SessionCmd::SendKey { id, keys } => {
+            let s = resolve_session(&c, &id).await?;
+            return script::send_keys(&c, &s, &keys).await;
+        }
+        SessionCmd::Capture { id, raw, lines } => {
+            let s = resolve_session(&c, &id).await?;
+            return script::capture(&c, &s, raw, lines, ctx.out.json).await;
+        }
+        SessionCmd::Wait { id, for_text, timeout } => {
+            let s = resolve_session(&c, &id).await?;
+            return script::wait(&c, events, &s, for_text, timeout, ctx.out.json).await;
+        }
+        SessionCmd::Restore { names } => return restore_sessions(ctx, &c, names).await,
+        SessionCmd::Restorable => {
+            let list: Vec<RestorableSession> = c.call(Request::ListRestorable).await.map_err(rpc_err)?;
+            if ctx.out.json {
+                print_json(&list);
+            } else {
+                table(
+                    &["NAME", "STARTS", "ENV", "SAVED"],
+                    list.iter()
+                        .map(|r| {
+                            let what = match (&r.host, &r.command, &r.profile_id) {
+                                (Some(h), _, _) => format!("ssh:{h}"),
+                                (None, Some(cmd), _) => cmd.join(" "),
+                                (None, None, Some(p)) => format!("profile:{p}"),
+                                _ => "default shell".into(),
+                            };
+                            vec![r.name.clone(), what, r.environment.as_str().into(), r.saved_at.clone()]
+                        })
+                        .collect(),
+                );
+            }
+        }
+        SessionCmd::Forget { name } => {
+            let _: serde_json::Value = c.call(Request::Forget { name: name.clone() }).await.map_err(rpc_err)?;
+            ctx.out.message(&format!("{name} will not be restored"));
+        }
         SessionCmd::Recordings => unreachable!(),
     }
     Ok(exit::OK)
+}
+
+async fn restore_sessions(ctx: &Ctx, c: &Client, names: Vec<String>) -> Result<i32> {
+    let r: RestoreResult = c.call(Request::Restore { names }).await.map_err(rpc_err)?;
+    if ctx.out.json {
+        print_json(&r);
+    } else {
+        if r.restored.is_empty() && r.skipped.is_empty() && r.failed.is_empty() {
+            println!("no sessions are saved as restorable");
+        }
+        for s in &r.restored {
+            println!("restored {} as a new process (session {})", s.name, short(&s.id));
+        }
+        for n in &r.skipped {
+            println!("{n} is already running");
+        }
+        for (n, why) in &r.failed {
+            eprintln!("could not restore {n}: {why}");
+        }
+    }
+    Ok(if r.failed.is_empty() { exit::OK } else { exit::ERROR })
 }
 
 fn confirm(question: &str) -> Result<bool> {
@@ -962,9 +1102,10 @@ async fn host_cmd(ctx: &Ctx, cmd: HostCmd) -> Result<i32> {
             let k: HostKeyInfo = c.call(Request::TrustHostKey { name, fingerprint_sha256: fp }).await.map_err(rpc_err)?;
             ctx.out.value(&k, || format!("trusted {} {} for {}", k.algorithm, k.fingerprint_sha256, k.host));
         }
-        HostCmd::Connect { name, detached } => {
+        HostCmd::Connect { name, detached, restorable } => {
             let (cols, rows) = crossterm::terminal::size().unwrap_or((120, 32));
-            let r: std::result::Result<SessionInfo, ClientError> = c.call(Request::ConnectHost { name: name.clone(), cols, rows }).await;
+            let r: std::result::Result<SessionInfo, ClientError> =
+                c.call(Request::ConnectHost { name: name.clone(), cols, rows, restorable }).await;
             let info = match r {
                 Ok(i) => i,
                 Err(e) if e.code() == Some(ErrorCode::HostKeyUnknown) => {
@@ -1181,11 +1322,12 @@ async fn resolve_job(c: &Client, id: &str) -> Result<String> {
 
 fn load_policy(paths: &Paths) -> Result<termquorum_quorumguard::Policy> {
     let f = paths.policy_file();
-    if f.exists() {
-        termquorum_quorumguard::Policy::load(&f).with_context(|| format!("policy {}", f.display()))
+    let p = if f.exists() {
+        termquorum_quorumguard::Policy::load(&f).with_context(|| format!("policy {}", f.display()))?
     } else {
-        Ok(termquorum_quorumguard::Policy::default_policy())
-    }
+        termquorum_quorumguard::Policy::default_policy()
+    };
+    Ok(p.with_managed(termquorum_quorumguard::ManagedPolicy::load_system()))
 }
 
 fn policy_cmd(ctx: &Ctx, cmd: PolicyCmd) -> Result<i32> {
@@ -1255,6 +1397,37 @@ fn policy_cmd(ctx: &Ctx, cmd: PolicyCmd) -> Result<i32> {
                 }
             });
             Ok(exit::OK)
+        }
+        PolicyCmd::Managed => {
+            let path = termquorum_quorumguard::ManagedPolicy::system_path();
+            let m = termquorum_quorumguard::ManagedPolicy::load_system();
+            let locked = m.as_ref().is_some_and(|m| m.is_lockdown());
+            let v = serde_json::json!({ "path": path, "present": m.is_some(), "policy": m });
+            ctx.out.value(&v, || match &m {
+                None => format!(
+                    "no managed policy ({} does not exist); only your own policy applies",
+                    path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| "no machine-wide path".into())
+                ),
+                Some(m) => match m.lockdown_reason() {
+                    Some(r) => format!("LOCKDOWN: {r}"),
+                    None => {
+                        let mins: Vec<String> =
+                            m.minimum_decision.iter().map(|(e, d)| format!("{}={}", e.as_str(), d.as_str())).collect();
+                        format!(
+                            "managed policy {} from {}\n  managed by:        {}\n  agents:            {}\n  ssh:               {}\n  record sessions:   {}\n  minimum decision:  {}\n  blocked programs:  {}",
+                            m.fingerprint,
+                            m.path.display(),
+                            m.managed_by,
+                            if m.allow_agents { "allowed" } else { "turned off" },
+                            if m.allow_ssh { "allowed" } else { "turned off" },
+                            if m.record_sessions { "always" } else { "when asked" },
+                            if mins.is_empty() { "none".into() } else { mins.join(", ") },
+                            if m.deny_executables.is_empty() { "none".into() } else { m.deny_executables.join(", ") },
+                        )
+                    }
+                },
+            });
+            Ok(if locked { exit::ERROR } else { exit::OK })
         }
         PolicyCmd::Init => {
             let f = ctx.paths.policy_file();

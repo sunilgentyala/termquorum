@@ -30,6 +30,15 @@ fn main() -> anyhow::Result<()> {
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
     rt.block_on(async move {
         let daemon = termquorum_daemon::Daemon::open(paths, None)?;
+        if daemon.settings.restore_on_start {
+            let d = daemon.clone();
+            tokio::spawn(async move {
+                match d.restore(&[]).await {
+                    Ok(r) => tracing::info!(restored = r.restored.len(), failed = r.failed.len(), "restored saved sessions"),
+                    Err(e) => tracing::warn!(error = %e.message, "could not restore saved sessions"),
+                }
+            });
+        }
         termquorum_daemon::server::serve(daemon).await
     })
 }

@@ -1,0 +1,43 @@
+# TermQuorum managed policy (example)
+#
+# An administrator places this file at the machine-wide path for the
+# platform. It applies to every user on the machine and can only make
+# QuorumGuard stricter, never looser:
+#
+#   Linux and other Unix  /etc/termquorum/managed-policy.toml
+#   macOS                 /Library/Application Support/TermQuorum/managed-policy.toml
+#   Windows               %ProgramData%\TermQuorum\managed-policy.toml
+#
+# The file and its folder must be owned by root (Unix) or by
+# Administrators, SYSTEM or TrustedInstaller (Windows). On Unix they must
+# not be writable by group or others. If the file fails these checks or
+# does not parse, TermQuorum enters lockdown: agents are denied, SSH is
+# refused and sessions are recorded.
+#
+# Check it with:   termquorum policy managed
+
+# Required. The only supported value is 1.
+version = 1
+
+# Shown to users in every refusal this file causes.
+managed_by = "Example University IT"
+
+# Set to false to deny every agent request and hook check on this machine.
+allow_agents = true
+
+# Set to false to refuse SSH connections from TermQuorum.
+allow_ssh = true
+
+# Set to true to record (with secret redaction) every terminal session.
+record_sessions = false
+
+# Programs that no agent may run on this machine, anywhere in a pipeline.
+deny_executables = ["nc", "ncat", "socat"]
+
+# The least strict decision allowed for each environment class.
+# Values: allow, require_approval, require_independent_review,
+# require_sandbox_execution, deny.
+[minimum_decision]
+staging = "require_approval"
+production = "require_independent_review"
+restricted = "deny"

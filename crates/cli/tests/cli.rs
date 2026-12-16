@@ -282,3 +282,47 @@ fn sessions_and_reviewers() {
     assert_eq!(json(&out).as_array().unwrap().len(), 2);
     h.cmd().args(["reviewer", "remove", "second"]).assert().success();
 }
+
+#[test]
+fn scripting_send_capture_wait_and_restore() {
+    let h = daemon();
+    let out = h
+        .cmd()
+        .args(["--json", "session", "create", "--name", "repl", "--restorable", "--", "/bin/sh"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(json(&out)["restorable"], true);
+    h.cmd().args(["session", "send", "repl", "--submit", "echo tq-$((6*7))"]).assert().success();
+    h.cmd().args(["session", "wait", "repl", "--for-text", "tq-42", "--timeout", "10"]).assert().success();
+    let out = h.cmd().args(["session", "capture", "repl", "--lines", "5"]).assert().success().get_output().stdout.clone();
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("tq-42"), "{text}");
+    assert!(!text.contains('\x1b'), "capture should be plain text: {text:?}");
+    // Text that never appears times out with exit code 9.
+    h.cmd().args(["session", "wait", "repl", "--for-text", "never-printed", "--timeout", "0.5"]).assert().code(9);
+    h.cmd().args(["session", "send-key", "repl", "not-a-key"]).assert().code(2);
+
+    let out = h.cmd().args(["--json", "session", "restorable"]).assert().success().get_output().stdout.clone();
+    assert_eq!(json(&out)[0]["name"], "repl");
+    let out = h.cmd().args(["session", "restore"]).assert().success().get_output().stdout.clone();
+    assert!(String::from_utf8_lossy(&out).contains("already running"));
+
+    // The session's own exit code comes back from wait.
+    h.cmd().args(["session", "send", "repl", "--submit", "exit 4"]).assert().success();
+    h.cmd().args(["session", "wait", "repl", "--timeout", "10"]).assert().code(4);
+    h.cmd().args(["session", "forget", "repl"]).assert().success();
+    h.cmd().args(["session", "forget", "repl"]).assert().code(6);
+
+    // Events stream as JSON lines.
+    let mut events = h.cmd();
+    events.args(["--json", "events", "--count", "1"]).timeout(Duration::from_secs(10));
+    let watcher = std::thread::spawn(move || events.assert().success().get_output().stdout.clone());
+    std::thread::sleep(Duration::from_millis(500));
+    h.cmd().args(["session", "create", "--", "/bin/sh", "-c", "true"]).assert().success();
+    let line = watcher.join().unwrap();
+    let ev: serde_json::Value = serde_json::from_slice(&line).unwrap();
+    assert!(ev.get("type").is_some() || ev.is_object(), "{ev}");
+}

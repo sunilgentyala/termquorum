@@ -154,6 +154,9 @@ pub struct SessionInfo {
     pub pid: Option<u32>,
     pub scrollback_bytes: usize,
     pub recording: bool,
+    /// Started with `restorable`, so it can be started again after a daemon restart.
+    #[serde(default)]
+    pub restorable: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -173,6 +176,42 @@ pub struct CreateSession {
     /// Record output to an asciicast file (redacted) for later replay.
     #[serde(default)]
     pub record: bool,
+    /// Save how this session was started, so `session restore` can start it
+    /// again after the daemon restarts. A restore starts a new process.
+    #[serde(default)]
+    pub restorable: bool,
+}
+
+/// How a restorable session was started, kept in `restorable-sessions.json`.
+/// Restoring starts a new process from this; the old process is gone.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RestorableSession {
+    pub name: String,
+    /// Shell profile id, or `None` with `command` set.
+    #[serde(default)]
+    pub profile_id: Option<String>,
+    #[serde(default)]
+    pub command: Option<Vec<String>>,
+    #[serde(default)]
+    pub cwd: Option<String>,
+    #[serde(default)]
+    pub environment: EnvironmentClass,
+    #[serde(default)]
+    pub record: bool,
+    /// SSH host profile name, for SSH sessions.
+    #[serde(default)]
+    pub host: Option<String>,
+    pub saved_at: String,
+}
+
+/// Result of `Restore`.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RestoreResult {
+    pub restored: Vec<SessionInfo>,
+    /// Names already running under the same name, so not started again.
+    pub skipped: Vec<String>,
+    /// Name and reason for each session that could not be started.
+    pub failed: Vec<(String, String)>,
 }
 
 fn default_cols() -> u16 {
@@ -483,6 +522,20 @@ pub enum Request {
         name: String,
         cols: u16,
         rows: u16,
+        /// Save the connection so `Restore` can open it again.
+        #[serde(default)]
+        restorable: bool,
+    },
+    /// Sessions saved as restorable.
+    ListRestorable,
+    /// Start saved sessions again as new processes. Empty `names` means all.
+    Restore {
+        #[serde(default)]
+        names: Vec<String>,
+    },
+    /// Stop saving a session as restorable.
+    Forget {
+        name: String,
     },
     ListAgents,
     AgentRun {

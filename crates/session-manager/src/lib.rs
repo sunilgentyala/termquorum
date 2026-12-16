@@ -68,6 +68,9 @@ pub struct Daemon {
     /// Unredacted specs of jobs that wait for approval. Memory only.
     pending_specs: Mutex<HashMap<String, ExecSpec>>,
     hosts: Mutex<Vec<HostProfile>>,
+    /// Saved restorable sessions, by name, and live session id to that name.
+    restorable: Mutex<Vec<RestorableSession>>,
+    restorable_ids: Mutex<HashMap<String, String>>,
     pub events: broadcast::Sender<Event>,
     secrets: Arc<dyn SecretStore>,
     pub shutdown: Notify,
@@ -75,6 +78,26 @@ pub struct Daemon {
 
 fn now() -> String {
     format!("{:.3}", Timestamp::now())
+}
+
+fn load_restorable(path: &Path) -> Vec<RestorableSession> {
+    match std::fs::read(path) {
+        Ok(b) => serde_json::from_slice(&b).unwrap_or_else(|e| {
+            tracing::warn!(error = %e, path = %path.display(), "ignoring unreadable restorable sessions file");
+            Vec::new()
+        }),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The profile a session was started from, so a restore uses the same one
+/// even if the default shell changes.
+fn profile_id_for_restore(req: &CreateSession, session: &Session) -> String {
+    match (&req.profile_id, &session.info().kind) {
+        (Some(p), _) => p.clone(),
+        (None, SessionKind::Local { profile_id }) => profile_id.clone(),
+        (None, _) => String::new(),
+    }
 }
 
 fn current_user() -> String {
@@ -96,6 +119,15 @@ impl Daemon {
         } else {
             Policy::default_policy()
         };
+        // The administrator's machine-wide policy sits above the user's.
+        let managed = termquorum_quorumguard::ManagedPolicy::load_system();
+        if let Some(m) = &managed {
+            match m.lockdown_reason() {
+                Some(r) => tracing::warn!("{r}"),
+                None => tracing::info!(path = %m.path.display(), managed_by = %m.managed_by, "managed policy in force"),
+            }
+        }
+        let policy = policy.with_managed(managed);
         let agents = AgentRegistry::load(&paths.agents_file()).map_err(|e| anyhow::anyhow!(e.to_string()))?;
 
         let reviewers_path = paths.config_dir.join("reviewers.toml");
@@ -110,6 +142,7 @@ impl Daemon {
         let signer = AuditSigner::load_or_create(&paths.config_dir.join("audit.key")).context("audit signing key")?;
         let audit = AuditLog::open(&paths.audit_dir(), signer, user.clone()).context("open audit log")?;
         let hosts = config::load_hosts(&paths.hosts_file())?;
+        let restorable = load_restorable(&paths.restorable_file());
         let (events, _) = broadcast::channel(1024);
 
         let daemon = Arc::new(Self {
@@ -127,6 +160,8 @@ impl Daemon {
             jobs: Mutex::new(HashMap::new()),
             pending_specs: Mutex::new(HashMap::new()),
             hosts: Mutex::new(hosts),
+            restorable: Mutex::new(restorable),
+            restorable_ids: Mutex::new(HashMap::new()),
             events,
             secrets: secrets.unwrap_or_else(|| Arc::new(OsStore)),
             shutdown: Notify::new(),
@@ -138,13 +173,25 @@ impl Daemon {
                 .policy_version(pv)
                 .evidence("version", env!("CARGO_PKG_VERSION"))
                 .evidence("pid", std::process::id())
-                .evidence("platform", std::env::consts::OS),
+                .evidence("platform", std::env::consts::OS)
+                .evidence("managed_policy", daemon.managed_summary()),
         )?;
         Ok(daemon)
     }
 
     pub fn policy(&self) -> Arc<Policy> {
         self.policy.read().clone()
+    }
+
+    /// One line on the managed policy, for the audit log.
+    fn managed_summary(&self) -> String {
+        match &self.policy().managed {
+            None => "none".into(),
+            Some(m) => match m.lockdown_reason() {
+                Some(r) => format!("lockdown: {r}"),
+                None => format!("{} ({}, {})", m.path.display(), m.managed_by, m.fingerprint),
+            },
+        }
     }
 
     /// Append an audit record. Errors are returned so that callers on the
@@ -225,11 +272,13 @@ impl Daemon {
             pid: None,
             scrollback_bytes: 0,
             recording: false,
+            restorable: false,
         }
     }
 
     fn recorder(&self, record: bool, id: &str, cols: u16, rows: u16, title: &str) -> Option<recording::Recorder> {
-        if !(record || self.settings.record_by_default) {
+        let forced = self.policy().managed.as_ref().is_some_and(|m| m.record_sessions);
+        if !(record || forced || self.settings.record_by_default) {
             return None;
         }
         match recording::Recorder::create(&self.paths.recordings_dir(), id, cols, rows, title) {
@@ -281,6 +330,7 @@ impl Daemon {
         let mut info =
             self.new_info(&id, name, SessionKind::Local { profile_id: profile_id.clone() }, req.environment, spec.cols, spec.rows);
         info.pid = pty.pid();
+        info.restorable = req.restorable;
         let recorder = self.recorder(req.record, &id, spec.cols, spec.rows, &label);
         let session = Session::new(info.clone(), Backend::Pty(Mutex::new(pty)), self.settings.scrollback_bytes, recorder);
         self.sessions.lock().insert(id.clone(), session.clone());
@@ -292,8 +342,22 @@ impl Daemon {
                 .evidence("profile", profile_id)
                 .evidence("program", program)
                 .evidence("environment", req.environment.as_str())
-                .evidence("recording", session.info().recording),
+                .evidence("recording", session.info().recording)
+                .evidence("restorable", req.restorable),
         );
+        if req.restorable {
+            let r = RestorableSession {
+                name: session.info().name,
+                profile_id: if req.command.is_some() { None } else { Some(profile_id_for_restore(&req, &session)) },
+                command: req.command.clone(),
+                cwd: req.cwd.clone(),
+                environment: req.environment,
+                record: req.record,
+                host: None,
+                saved_at: now(),
+            };
+            self.save_restorable(&id, r);
+        }
         self.emit(Event::SessionsChanged);
         Ok(session.info())
     }
@@ -363,7 +427,10 @@ impl Daemon {
             .expect("spawn wait thread");
     }
 
-    pub async fn connect_host(self: &Arc<Self>, name: &str, cols: u16, rows: u16) -> Result<SessionInfo, ErrorBody> {
+    pub async fn connect_host(self: &Arc<Self>, name: &str, cols: u16, rows: u16, restorable: bool) -> Result<SessionInfo, ErrorBody> {
+        if let Some(r) = self.policy().managed.as_ref().and_then(|m| m.ssh_refusal()) {
+            return Err(err(ErrorCode::Denied, r));
+        }
         self.check_capacity()?;
         let host = self.find_host(name)?;
         let openssh =
@@ -393,8 +460,9 @@ impl Daemon {
         let host_key = shell.host_key.clone();
         let (mut events, writer) = shell.into_parts();
         let title = format!("{}@{}", host.user, host.name);
-        let info =
+        let mut info =
             self.new_info(&id, title.clone(), SessionKind::Ssh { host: host.name.clone() }, host.environment, cols.max(1), rows.max(1));
+        info.restorable = restorable;
         let recorder = self.recorder(false, &id, cols, rows, &title);
         let session = Session::new(info, Backend::Ssh(writer), self.settings.scrollback_bytes, recorder);
         self.sessions.lock().insert(id.clone(), session.clone());
@@ -408,6 +476,19 @@ impl Daemon {
                 .evidence("host_key_sha256", host_key),
         );
         let result = session.info();
+        if restorable {
+            let r = RestorableSession {
+                name: result.name.clone(),
+                profile_id: None,
+                command: None,
+                cwd: None,
+                environment: host.environment,
+                record: false,
+                host: Some(host.name.clone()),
+                saved_at: now(),
+            };
+            self.save_restorable(&id, r);
+        }
         let me = self.clone();
         tokio::spawn(async move {
             let mut exit: Option<u32> = None;
@@ -436,6 +517,8 @@ impl Daemon {
 
     pub async fn stop_session(&self, id: &str) -> Result<(), ErrorBody> {
         let s = self.session(id)?;
+        // A session the user stops on purpose is not brought back.
+        self.forget_restorable_id(id);
         s.stop().await;
         self.audit_quiet(EventDraft::new("session.stop_requested").session(id));
         Ok(())
@@ -447,8 +530,129 @@ impl Daemon {
             return Err(err(ErrorCode::InvalidRequest, "stop the session before removing it"));
         }
         self.sessions.lock().remove(id);
+        self.forget_restorable_id(id);
         self.emit(Event::SessionsChanged);
         Ok(())
+    }
+
+    pub fn rename_session(&self, id: &str, name: &str) -> Result<(), ErrorBody> {
+        let s = self.session(id)?;
+        let old = s.info().name;
+        s.rename(name);
+        if let Some(saved) = self.restorable_ids.lock().get_mut(id) {
+            let mut list = self.restorable.lock();
+            list.retain(|r| r.name != name || r.name == old);
+            if let Some(r) = list.iter_mut().find(|r| r.name == *saved) {
+                r.name = name.to_string();
+            }
+            *saved = name.to_string();
+            drop(list);
+            self.write_restorable();
+        }
+        Ok(())
+    }
+
+    // ----- restorable sessions ---------------------------------------------
+
+    fn write_restorable(&self) {
+        let list = self.restorable.lock().clone();
+        let path = self.paths.restorable_file();
+        let result = if list.is_empty() {
+            match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            }
+        } else {
+            serde_json::to_vec_pretty(&list)
+                .map_err(std::io::Error::other)
+                .and_then(|b| termquorum_protocol::paths::write_private_file(&path, &b))
+        };
+        if let Err(e) = result {
+            tracing::warn!(error = %e, "could not save restorable sessions");
+        }
+    }
+
+    fn save_restorable(&self, id: &str, r: RestorableSession) {
+        let name = r.name.clone();
+        {
+            let mut list = self.restorable.lock();
+            list.retain(|x| x.name != name);
+            list.push(r);
+        }
+        self.restorable_ids.lock().insert(id.to_string(), name);
+        self.write_restorable();
+    }
+
+    fn forget_restorable_id(&self, id: &str) {
+        if let Some(name) = self.restorable_ids.lock().remove(id) {
+            self.restorable.lock().retain(|x| x.name != name);
+            self.write_restorable();
+        }
+    }
+
+    pub fn list_restorable(&self) -> Vec<RestorableSession> {
+        self.restorable.lock().clone()
+    }
+
+    pub fn forget_restorable(&self, name: &str) -> Result<(), ErrorBody> {
+        let before = self.restorable.lock().len();
+        self.restorable.lock().retain(|x| x.name != name);
+        if self.restorable.lock().len() == before {
+            return Err(err(ErrorCode::NotFound, format!("no restorable session named {name}")));
+        }
+        self.restorable_ids.lock().retain(|_, n| n != name);
+        self.write_restorable();
+        self.audit_quiet(EventDraft::new("session.restore_forgotten").evidence("name", name));
+        Ok(())
+    }
+
+    /// Start saved sessions again. Each restore is a new process; nothing of
+    /// the old process survives except the saved start command.
+    pub async fn restore(self: &Arc<Self>, names: &[String]) -> Result<RestoreResult, ErrorBody> {
+        let saved = self.list_restorable();
+        for n in names {
+            if !saved.iter().any(|r| &r.name == n) {
+                return Err(err(ErrorCode::NotFound, format!("no restorable session named {n}")));
+            }
+        }
+        let mut out = RestoreResult::default();
+        for r in saved.into_iter().filter(|r| names.is_empty() || names.contains(&r.name)) {
+            let running = self.sessions.lock().values().any(|s| {
+                let i = s.info();
+                i.name == r.name && !i.state.is_finished() && i.state != SessionState::Disconnected
+            });
+            if running {
+                out.skipped.push(r.name.clone());
+                continue;
+            }
+            let result = match &r.host {
+                Some(host) => self.connect_host(host, 120, 32, true).await,
+                None => self.create_local_session(CreateSession {
+                    profile_id: r.profile_id.clone(),
+                    command: r.command.clone(),
+                    name: Some(r.name.clone()),
+                    cwd: r.cwd.clone(),
+                    cols: 120,
+                    rows: 32,
+                    environment: r.environment,
+                    record: r.record,
+                    restorable: true,
+                }),
+            };
+            match result {
+                Ok(info) => {
+                    self.audit_quiet(
+                        EventDraft::new("session.restored")
+                            .session(&info.id)
+                            .evidence("name", r.name.clone())
+                            .evidence("saved_at", r.saved_at.clone()),
+                    );
+                    out.restored.push(info);
+                }
+                Err(e) => out.failed.push((r.name.clone(), e.message)),
+            }
+        }
+        Ok(out)
     }
 
     // ----- hosts ----------------------------------------------------------

@@ -18,6 +18,9 @@ pub struct Settings {
     pub record_by_default: bool,
     /// Maximum bytes of job output kept.
     pub job_output_bytes: usize,
+    /// Start sessions saved as restorable when the daemon starts. Off by
+    /// default; `daemon start --restore` does the same once.
+    pub restore_on_start: bool,
 }
 
 impl Default for Settings {
@@ -28,6 +31,7 @@ impl Default for Settings {
             use_openssh_known_hosts: true,
             record_by_default: false,
             job_output_bytes: 256 * 1024,
+            restore_on_start: false,
         }
     }
 }

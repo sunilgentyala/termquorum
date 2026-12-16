@@ -97,6 +97,9 @@ pub fn allowed(req: &Request) -> bool {
         | ScanHostKey { .. }
         | TrustHostKey { .. }
         | ConnectHost { .. }
+        | ListRestorable
+        | Restore { .. }
+        | Forget { .. }
         | ListAgents
         | ListJobs
         | JobStatus { .. }

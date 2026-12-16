@@ -62,6 +62,10 @@ impl Paths {
     pub fn known_hosts_file(&self) -> PathBuf {
         self.config_dir.join("known_hosts")
     }
+    /// How restorable sessions were started (see `session restore`).
+    pub fn restorable_file(&self) -> PathBuf {
+        self.data_dir.join("restorable-sessions.json")
+    }
     pub fn reviewer_key_file(&self) -> PathBuf {
         self.config_dir.join("reviewer.key")
     }

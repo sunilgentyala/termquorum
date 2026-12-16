@@ -352,3 +352,55 @@ async fn audit_log_verifies_and_exports() {
     assert!(st.audit_events >= 3);
     let _: serde_json::Value = c.call(Request::Shutdown).await.unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn restorable_sessions_survive_a_daemon_restart_as_new_processes() {
+    let h = start().await;
+    let (c, _ev) = client(&h).await;
+    let info: SessionInfo = c
+        .call(Request::CreateSession(CreateSession {
+            command: Some(vec!["/bin/sh".into(), "-c".into(), "echo restored-ok; sleep 30".into()]),
+            name: Some("svc".into()),
+            restorable: true,
+            ..Default::default()
+        }))
+        .await
+        .unwrap();
+    assert!(info.restorable);
+    let _plain: SessionInfo = c
+        .call(Request::CreateSession(CreateSession {
+            command: Some(vec!["/bin/sh".into(), "-c".into(), "sleep 30".into()]),
+            ..Default::default()
+        }))
+        .await
+        .unwrap();
+    let saved: Vec<RestorableSession> = c.call(Request::ListRestorable).await.unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].name, "svc");
+    // Restoring while it still runs starts nothing.
+    let r: RestoreResult = c.call(Request::Restore { names: vec![] }).await.unwrap();
+    assert!(r.restored.is_empty());
+    assert_eq!(r.skipped, vec!["svc".to_string()]);
+
+    // A second daemon on the same files, as after a restart, finds the saved
+    // session and starts it again as a new process.
+    let d2 = termquorum_daemon::Daemon::open(h.paths.clone(), Some(Arc::new(MemoryStore::default()))).unwrap();
+    assert_eq!(d2.list_restorable().len(), 1);
+    let r = d2.restore(&[]).await.unwrap();
+    assert_eq!(r.restored.len(), 1);
+    assert!(r.failed.is_empty());
+    let again = &r.restored[0];
+    assert_eq!(again.name, "svc");
+    assert_ne!(again.id, info.id);
+    assert_ne!(again.pid, info.pid);
+    assert!(d2.restore(&["missing".into()]).await.is_err());
+
+    // Stopping it on purpose means it is not brought back.
+    let _: serde_json::Value = c.call(Request::Stop { session_id: info.id.clone() }).await.unwrap();
+    let saved: Vec<RestorableSession> = c.call(Request::ListRestorable).await.unwrap();
+    assert!(saved.is_empty());
+    assert!(!h.paths.restorable_file().exists());
+    for s in d2.list_sessions() {
+        let _ = d2.stop_session(&s.id).await;
+    }
+}

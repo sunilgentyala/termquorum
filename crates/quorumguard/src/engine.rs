@@ -277,6 +277,11 @@ pub fn evaluate(policy: &Policy, agent: &AgentInfo, subject: Subject<'_>) -> Eva
         acc.push(format!("agent {} requires approval for every command", agent.id));
         decision = Decision::RequireApproval;
     }
+    // The administrator's managed policy, if any, can only tighten.
+    if let Some(m) = &policy.managed {
+        let exes: Vec<String> = analysis.segments.iter().map(|s| s.executable.clone()).collect();
+        decision = m.apply(environment, &exes, decision, &mut acc.reasons);
+    }
     if decision == Decision::Allow && acc.reasons.is_empty() {
         acc.push("low risk under this environment's policy".into());
     }

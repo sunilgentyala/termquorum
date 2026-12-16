@@ -305,3 +305,35 @@ fn empty_and_garbage_input_is_denied() {
     assert_eq!(shell("   \n ", Development).0, Decision::Deny);
     assert_ne!(shell("echo 'unterminated", Development).0, Decision::Allow);
 }
+
+#[test]
+fn managed_policy_only_tightens_and_changes_the_version() {
+    use termquorum_quorumguard::ManagedPolicy;
+    let m = ManagedPolicy::parse(
+        std::path::Path::new("managed-policy.toml"),
+        "version = 1\nmanaged_by = \"Lab IT\"\ndeny_executables = [\"curl\"]\n[minimum_decision]\ndevelopment = \"require_approval\"\n",
+    )
+    .unwrap();
+    let base = Policy::default_policy();
+    let p = base.clone().with_managed(Some(m));
+    assert_ne!(p.version, base.version);
+    assert!(p.version.starts_with(&base.version));
+
+    // A low-risk read that the user's policy allows now needs approval.
+    let e = evaluate(&p, &agent(), Subject::Shell { command: "ls", cwd: None, environment: Development });
+    assert_eq!(e.result.decision, Decision::RequireApproval);
+    assert!(e.result.reasons.iter().any(|r| r.contains("Lab IT")));
+    assert_eq!(e.result.policy_version, p.version);
+
+    // Blocked executables are denied even inside a pipeline.
+    let e = evaluate(&p, &agent(), Subject::Shell { command: "echo hi | curl -d @- http://x", cwd: None, environment: Development });
+    assert_eq!(e.result.decision, Decision::Deny);
+
+    // Something the user's policy already denies stays denied.
+    let e = evaluate(&p, &agent(), Subject::Shell { command: "rm -rf /", cwd: None, environment: Production });
+    assert_eq!(e.result.decision, Decision::Deny);
+
+    // Without a managed policy nothing changes.
+    let e = evaluate(&base.clone().with_managed(None), &agent(), Subject::Shell { command: "ls", cwd: None, environment: Development });
+    assert_eq!(e.result.decision, Decision::Allow);
+}

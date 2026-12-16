@@ -301,6 +301,9 @@ pub struct Policy {
     pub rules: Vec<RiskRule>,
     pub deny: Vec<MatchRule>,
     pub sandbox: Vec<MatchRule>,
+    /// The machine's managed policy, if any. It can only make decisions
+    /// stricter. See [`crate::managed`].
+    pub managed: Option<std::sync::Arc<crate::managed::ManagedPolicy>>,
 }
 
 impl Policy {
@@ -438,7 +441,19 @@ impl Policy {
             rules,
             deny: build_match(&raw.deny)?,
             sandbox: build_match(&raw.sandbox)?,
+            managed: None,
         })
+    }
+
+    /// Put the machine's managed policy above this one. The effective
+    /// version then names the managed policy too, so approvals made under a
+    /// different managed policy no longer match.
+    pub fn with_managed(mut self, managed: Option<crate::managed::ManagedPolicy>) -> Self {
+        if let Some(m) = managed {
+            self.version = format!("{}~managed.{}", self.version, m.fingerprint);
+            self.managed = Some(std::sync::Arc::new(m));
+        }
+        self
     }
 
     pub fn env(&self, class: EnvironmentClass) -> EnvPolicy {

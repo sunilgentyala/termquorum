@@ -271,7 +271,7 @@ async fn dispatch(
             if name.is_empty() || name.chars().count() > 80 {
                 return Err(err(ErrorCode::InvalidRequest, "name must be 1 to 80 characters"));
             }
-            d.session(&session_id)?.rename(name);
+            d.rename_session(&session_id, name)?;
             Ok(serde_json::Value::Null)
         }
         Request::Remove { session_id } => {
@@ -289,7 +289,13 @@ async fn dispatch(
         }
         Request::ScanHostKey { name } => ok_json(&d.scan_host_key(&name).await?),
         Request::TrustHostKey { name, fingerprint_sha256 } => ok_json(&d.trust_host_key(&name, &fingerprint_sha256).await?),
-        Request::ConnectHost { name, cols, rows } => ok_json(&d.connect_host(&name, cols, rows).await?),
+        Request::ConnectHost { name, cols, rows, restorable } => ok_json(&d.connect_host(&name, cols, rows, restorable).await?),
+        Request::ListRestorable => ok_json(&d.list_restorable()),
+        Request::Restore { names } => ok_json(&d.restore(&names).await?),
+        Request::Forget { name } => {
+            d.forget_restorable(&name)?;
+            Ok(serde_json::Value::Null)
+        }
         Request::ListAgents => {
             let _ = d.reload_agents();
             ok_json(&d.list_agents())
