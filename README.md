@@ -16,6 +16,12 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 [![GitHub downloads](https://img.shields.io/github/downloads/sunilgentyala/termquorum/total?label=GitHub%20downloads)](https://github.com/sunilgentyala/termquorum/releases)
 [![PyPI downloads](https://img.shields.io/pypi/dm/termquorum?label=PyPI%20downloads)](https://pypi.org/project/termquorum/)
 
+<a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><img src="docs/download/mac.svg" alt="Download for macOS (Apple silicon)" width="240" height="60"></a>
+&nbsp;
+<a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><img src="docs/download/windows.svg" alt="Download for Windows 10 and 11 (x64)" width="240" height="60"></a>
+
+<sub>0.1.0 pre-release, not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a></sub>
+
 </div>
 
 ![TermQuorum desktop app with two split shells and an agent command waiting for approval](docs/screenshots/desktop-split-approval.png)
@@ -170,7 +176,13 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 
 ## Install
 
-Version 0.1.0 installers for Windows (x64), macOS (Apple silicon) and Linux (x64), plus command line archives, are attached to the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0) once the maintainer publishes it. They have **no publisher signature**: Windows SmartScreen warns, and macOS Gatekeeper rejects the app because it is not notarized. Check each file against `SHA256SUMS.txt` before running it. The `pip install termquorum` package is not published yet. To avoid unsigned binaries, build from source.
+| Platform | Download | First launch |
+| --- | --- | --- |
+| macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg) | Drag TermQuorum to Applications and open it once. macOS blocks it, so go to System Settings, Privacy & Security, and choose **Open Anyway**. |
+| Windows 10 and 11 (x64) | [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | If SmartScreen warns, choose **More info**, then **Run anyway**. |
+| Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.0_amd64.deb`, or make the AppImage executable and run it. |
+
+Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. The `pip install termquorum` package is not published yet. To avoid unsigned binaries, build from source.
 
 ### Prerequisites
 

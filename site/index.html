@@ -52,6 +52,13 @@ h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;margin:18px 0 14px;letter-s
 h1 .grad{background:linear-gradient(120deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:19px;color:var(--muted);max-width:760px;margin:0 0 26px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
+.dl{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px}
+.dl a{display:flex;align-items:center;gap:14px;min-width:240px;padding:12px 20px;border:1px solid var(--accent);border-radius:var(--r);background:var(--card);color:var(--text)}
+.dl a:hover{text-decoration:none;background:var(--bg2)}
+.dl svg{width:30px;height:30px;flex:none;fill:currentColor}
+.dl b{display:block;line-height:1.3}
+.dl small{color:var(--muted)}
+.dlnote{color:var(--muted);font-size:14px;margin:0 0 18px}
 .install{margin-top:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-width:820px}
 .install code{font-size:14px;color:var(--text);overflow-x:auto;white-space:nowrap;flex:1;min-width:0}
 .install .prompt{color:var(--accent);font-family:var(--mono)}
@@ -162,8 +169,13 @@ footer .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
     <span class="eyebrow">v0.1.0 · pre-release · Apache-2.0</span>
     <h1>One Terminal. Many Agents.<br><span class="grad">Trusted Execution.</span></h1>
     <p class="lead">TermQuorum is an open-source, Windows-first terminal and session manager for working alongside AI coding agents. Your own shells stay yours. Agent commands go through a deterministic policy engine, risky ones wait for a signed human approval, and every decision lands in a signed, hash-chained audit log you can verify offline.</p>
+    <div class="dl">
+      <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.78c.02 2.6 2.28 3.46 2.3 3.47-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.46 2.09-2.64 2.11-1.15.02-1.52-.68-2.84-.68s-1.73.66-2.82.7c-1.13.05-2-1.13-2.72-2.18-1.48-2.14-2.61-6.04-1.09-8.67.75-1.31 2.1-2.13 3.56-2.16 1.11-.02 2.16.75 2.84.75.68 0 1.95-.92 3.29-.79.56.02 2.13.23 3.14 1.7-.08.05-1.87 1.09-1.83 3.3zM14.2 6.39c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.66.97.08 1.96-.49 2.56-1.22z"/></svg><span><b>Download for macOS</b><small>Apple silicon, .dmg</small></span></a>
+      <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><span><b>Download for Windows</b><small>Windows 10/11 x64, .exe</small></span></a>
+    </div>
+    <p class="dlnote">0.1.0 pre-release, not publisher signed: <a href="#install">first launch steps</a>. <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a>.</p>
     <div class="cta">
-      <a class="btn primary" href="#install">Build from source</a>
+      <a class="btn" href="#install">Build from source</a>
       <a class="btn" href="https://github.com/sunilgentyala/termquorum">View on GitHub</a>
       <a class="btn" href="#orgs">For organizations and universities</a>
     </div>
@@ -358,7 +370,12 @@ termquorum audit verify</pre>
 <section class="alt" id="install">
   <div class="wrap">
     <h2>Install</h2>
-    <p class="sub">Version 0.1.0 installers, without a publisher signature, go out on the <a href="https://github.com/sunilgentyala/termquorum/releases">Releases page</a>; check each against <code>SHA256SUMS.txt</code>. The <code>pip install termquorum</code> package is not published yet. Or build from source in a few steps; full prerequisites per platform are in the <a href="https://github.com/sunilgentyala/termquorum#install">README</a>.</p>
+    <div class="dl">
+      <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.78c.02 2.6 2.28 3.46 2.3 3.47-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.46 2.09-2.64 2.11-1.15.02-1.52-.68-2.84-.68s-1.73.66-2.82.7c-1.13.05-2-1.13-2.72-2.18-1.48-2.14-2.61-6.04-1.09-8.67.75-1.31 2.1-2.13 3.56-2.16 1.11-.02 2.16.75 2.84.75.68 0 1.95-.92 3.29-.79.56.02 2.13.23 3.14 1.7-.08.05-1.87 1.09-1.83 3.3zM14.2 6.39c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.66.97.08 1.96-.49 2.56-1.22z"/></svg><span><b>Download for macOS</b><small>Apple silicon, .dmg</small></span></a>
+      <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><span><b>Download for Windows</b><small>Windows 10/11 x64, .exe</small></span></a>
+    </div>
+    <p class="sub">The installers have no publisher signature. On macOS, open the app once, then choose <strong>Open Anyway</strong> in System Settings, Privacy &amp; Security. On Windows, if SmartScreen warns, choose <strong>More info</strong>, then <strong>Run anyway</strong>. Check each file against <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>. Linux packages and command line archives are on the <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">v0.1.0 pre-release</a>.</p>
+    <p class="sub">Or build from source; full prerequisites per platform are in the <a href="https://github.com/sunilgentyala/termquorum#install">README</a>.</p>
     <ol class="steps">
       <li><h3>Install the toolchain</h3><p>Rust through rustup (the repository pins the version), a C/C++ toolchain, and Node.js 22 for the desktop app. On Windows: Visual Studio Build Tools with C++ and the MSVC Rust toolchain.</p></li>
       <li><h3>Build the daemon and CLI</h3>

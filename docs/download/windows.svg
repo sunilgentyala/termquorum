@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60" viewBox="0 0 240 60" role="img" aria-label="Download for Windows">
+  <rect x="0.5" y="0.5" width="239" height="59" rx="12" fill="#161d21" stroke="#2dd4bf"/>
+  <path transform="translate(16 14) scale(1.333)" fill="#ffffff" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/>
+  <text x="60" y="27" fill="#ffffff" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="600">Download for Windows</text>
+  <text x="60" y="45" fill="#9fb0b8" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12">Windows 10/11 x64, .exe</text>
+</svg>
