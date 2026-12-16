@@ -123,7 +123,7 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | Privacy | Prompt-injection heuristics | Partial: library and tests only, not yet applied to agent input |
 | Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented. Named pipe and Job Objects run on a Windows 11 PC and in Windows CI; Credential Manager and DPAPI not yet checked on their own |
 | Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
-| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Built in CI on all three; the NSIS, DMG and DEB installers are installed and launched in CI. Not yet published. |
+| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Built in CI on all three; the NSIS, DMG and DEB installers are installed and launched in CI. Published on the v0.1.0 pre-release. |
 | Packaging | `pip install termquorum` wheels (Windows, macOS, Linux) and a command line container image | Built and test-installed in CI. Not yet published. |
 | Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
 

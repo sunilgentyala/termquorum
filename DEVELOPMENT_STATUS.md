@@ -78,7 +78,7 @@ GitHub Actions at `d2bcf7a`, all passed:
 | Security workflow after going public | `cargo deny`, `npm audit`, gitleaks, SBOM and CodeQL (Rust, JavaScript and TypeScript, Actions) all passed |
 | Website | Deployed by the Pages workflow to `https://sunilgentyala.com/termquorum/` |
 | Tag `v0.1.0` | Points at `e655eb5`, tagged by Sunil Gentyala |
-| GitHub release | The `Package` workflow built the installers from the tag and created a draft pre-release; the maintainer reviews and publishes it. Installers have no publisher signature. |
+| GitHub release | The `Package` workflow built the installers from the tag, and the pre-release was published on 2026-12-16. Installers have no publisher signature. |
 | Container | `ghcr.io/sunilgentyala/termquorum:0.1.0` pushed from the tag after the build, non-root and policy checks passed. A new GHCR package starts private. |
 | PyPI | Wheels built from the tag for four platforms. Not published. |
 
@@ -114,7 +114,7 @@ Not checked by hand: typing non-ASCII text (the automation tool could not type i
 | Verifiable audit records | Done |
 | Automated Windows build | Done: CI builds and tests on `windows-latest` |
 | Reproducible tests | Done: locked dependencies, `--locked` builds, isolated test homes |
-| Installation documentation | Done (build from source; installers unpublished) |
+| Installation documentation | Done (build from source, and unsigned installers on the v0.1.0 pre-release) |
 | Honest feature and limitation matrix | README and this file |
 
 ## Completed
