@@ -178,9 +178,25 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 
 | Platform | Download | First launch |
 | --- | --- | --- |
-| macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg) | Drag TermQuorum to Applications and open it once. macOS blocks it, so go to System Settings, Privacy & Security, and choose **Open Anyway**. |
+| macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg) | Drag TermQuorum to Applications and open it. macOS shows "Apple could not verify TermQuorum.app is free of malware", which is expected for this unnotarized build ([steps below](#first-launch-on-macos)). |
 | Windows 10 and 11 (x64) | [Microsoft Store](https://apps.microsoft.com/detail/9n8gv64vtthw), or [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | The Microsoft Store version installs without a SmartScreen prompt. For the direct downloads, if SmartScreen warns, choose **More info**, then **Run anyway**. |
 | Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.0_amd64.deb`, or make the AppImage executable and run it. |
+
+### First launch on macOS
+
+The macOS app is signed ad hoc and is not notarized by Apple, so the first launch is blocked with the message "Apple could not verify TermQuorum.app is free of malware that may harm your Mac or compromise your privacy." The file is not damaged. Check the DMG against `SHA256SUMS.txt` first if you want to be sure, then:
+
+1. Drag TermQuorum to Applications and open it. When the message appears, choose **Done**.
+2. Open **System Settings**, then **Privacy & Security**, and scroll to the Security section. It says TermQuorum.app was blocked.
+3. Choose **Open Anyway**, confirm with your password or Touch ID, then choose **Open**.
+
+You only need to do this once per download. If **Open Anyway** does not appear, run this in Terminal after copying the app to Applications, then open it again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/TermQuorum.app
+```
+
+A notarized build that opens without this step needs an Apple Developer ID and is not available yet.
 
 Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
 
