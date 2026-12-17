@@ -18,9 +18,9 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 
 <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><img src="docs/download/mac.svg" alt="Download for macOS (Apple silicon)" width="240" height="60"></a>
 &nbsp;
-<a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><img src="docs/download/windows.svg" alt="Download for Windows 10 and 11 (x64)" width="240" height="60"></a>
+<a href="https://apps.microsoft.com/detail/9n8gv64vtthw"><img src="docs/download/windows.svg" alt="Get TermQuorum from the Microsoft Store for Windows 10 and 11" width="240" height="60"></a>
 
-<sub>Windows: <a href="https://apps.microsoft.com/detail/9n8gv64vtthw">get it from the Microsoft Store</a> · 0.1.0 pre-release, direct downloads not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
+<sub>Windows: Microsoft Store, or the <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe">direct .exe</a> · 0.1.0 pre-release, direct downloads not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
 
 </div>
 
