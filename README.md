@@ -20,7 +20,7 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 &nbsp;
 <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe"><img src="docs/download/windows.svg" alt="Download for Windows 10 and 11 (x64)" width="240" height="60"></a>
 
-<sub>0.1.0 pre-release, not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
+<sub>Windows: <a href="https://apps.microsoft.com/detail/9n8gv64vtthw">get it from the Microsoft Store</a> · 0.1.0 pre-release, direct downloads not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
 
 </div>
 
@@ -179,7 +179,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 | Platform | Download | First launch |
 | --- | --- | --- |
 | macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg) | Drag TermQuorum to Applications and open it once. macOS blocks it, so go to System Settings, Privacy & Security, and choose **Open Anyway**. |
-| Windows 10 and 11 (x64) | [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | If SmartScreen warns, choose **More info**, then **Run anyway**. |
+| Windows 10 and 11 (x64) | [Microsoft Store](https://apps.microsoft.com/detail/9n8gv64vtthw), or [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | The Microsoft Store version installs without a SmartScreen prompt. For the direct downloads, if SmartScreen warns, choose **More info**, then **Run anyway**. |
 | Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.0_amd64.deb`, or make the AppImage executable and run it. |
 
 Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
