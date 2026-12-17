@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-**Current status:** this is the policy TermQuorum will sign under. The project has not yet been accepted by SignPath Foundation, and the 0.1.0 installers are **not signed**. This page will say when signed releases start.
+**Current status:** SignPath Foundation declined the application on 2026-12-17 because the project does not yet have enough public visibility. The direct-download 0.1.0 installers are **not signed**. The [Microsoft Store version](https://apps.microsoft.com/detail/9n8gv64vtthw) is signed by Microsoft when it is published. This page is the policy TermQuorum would sign under if a later application is accepted, and it will say when signed direct downloads start.
 
 ## What is signed
 

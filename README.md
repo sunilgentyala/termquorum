@@ -436,7 +436,7 @@ Using TermQuorum at a company, university or lab? Add yourself to [ADOPTERS.md](
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). The application is pending, and the 0.1.0 installers are not signed. Roles, privacy and uninstall steps are in the [code signing policy](CODE_SIGNING_POLICY.md).
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). SignPath Foundation declined the application on 2026-12-17, so the 0.1.0 direct-download installers are not signed. The [Microsoft Store version](https://apps.microsoft.com/detail/9n8gv64vtthw) is signed by Microsoft. Roles, privacy and uninstall steps are in the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Contributing, security and license
 
