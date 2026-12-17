@@ -198,6 +198,12 @@ xattr -dr com.apple.quarantine /Applications/TermQuorum.app
 
 A notarized build that opens without this step needs an Apple Developer ID and is not available yet.
 
+To install with Homebrew instead, use the [TermQuorum tap](https://github.com/sunilgentyala/homebrew-termquorum). It also links the `termquorum` and `termquorumd` commands, and the same first launch steps apply because the app is not notarized:
+
+```sh
+brew install --cask sunilgentyala/termquorum/termquorum
+```
+
 Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
 
 ### Prerequisites
