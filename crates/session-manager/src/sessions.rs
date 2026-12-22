@@ -164,7 +164,7 @@ impl Session {
         };
         if state == SessionState::Disconnected {
             // Disconnected is not final in the enum, but nothing can resume
-            // an SSH channel in 0.1.0; keep the exit code empty and mark it.
+            // an SSH channel in 0.1.1; keep the exit code empty and mark it.
             let mut info = self.info.lock();
             info.state = state;
             info.pid = None;

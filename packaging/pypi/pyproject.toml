@@ -13,7 +13,7 @@ build-backend = "maturin"
 
 [project]
 name = "termquorum"
-version = "0.1.0"
+version = "0.1.1"
 description = "One Terminal. Many Agents. Trusted Execution. Command line tools and daemon for TermQuorum: persistent sessions, deterministic policy for AI agent commands, signed approvals and a signed audit log."
 readme = "README.md"
 requires-python = ">=3.9"

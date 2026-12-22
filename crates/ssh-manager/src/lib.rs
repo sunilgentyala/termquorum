@@ -11,7 +11,7 @@
 //! optional passphrase from the OS credential store) or a password from the
 //! OS credential store. Passwords are never read from files or arguments.
 //!
-//! Not in 0.1.0: jump hosts, port forwarding, SFTP, host certificates,
+//! Not in 0.1.1: jump hosts, port forwarding, SFTP, host certificates,
 //! keyboard-interactive and agent forwarding.
 
 pub mod known_hosts;
@@ -28,7 +28,7 @@ pub enum SshError {
     HostKeyUnknown(HostKeyInfo),
     #[error("HOST KEY MISMATCH for {}: the server presented {} but {} is trusted. This can mean an attack; the connection was stopped", .got.host, .got.fingerprint_sha256, .expected)]
     HostKeyMismatch { got: HostKeyInfo, expected: String },
-    #[error("server presented a host certificate, which TermQuorum 0.1.0 does not verify")]
+    #[error("server presented a host certificate, which TermQuorum 0.1.1 does not verify")]
     HostCertificate,
     #[error("authentication failed for {user}@{host} using {method}")]
     AuthFailed { user: String, host: String, method: String },

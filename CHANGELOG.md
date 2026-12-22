@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] 2026-12-22
+
 ### Fixed
 
 - Desktop app: `Ctrl+V` pastes and `Ctrl+C` copies selected text on Windows and Linux. With nothing selected, `Ctrl+C` still interrupts. Before, only the right-click menu and `Ctrl+Shift+C` / `Ctrl+Shift+V` were bound.
