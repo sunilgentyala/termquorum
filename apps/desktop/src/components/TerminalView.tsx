@@ -8,6 +8,7 @@ import { useApp } from "../state/app";
 import { errorMessage } from "../lib/backend";
 import { darkTerminal, FONT_FAMILY, lightTerminal } from "../lib/theme";
 import { isLive } from "../lib/types";
+import { clipboardAction } from "../lib/clipboardKeys";
 import { STATE_LABEL } from "../lib/format";
 
 interface Props {
@@ -69,15 +70,25 @@ export function TerminalView({ tabId, paneId, sessionId, focused, visible }: Pro
     fit.current = f;
     search.current = s;
 
+    const isMac = /Mac/i.test(navigator.userAgent);
     t.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== "keydown") return true;
       const mod = ev.ctrlKey && ev.shiftKey;
-      if (mod && ev.code === "KeyC") {
+      const action = clipboardAction(ev, t.hasSelection(), isMac);
+      if (action === "paste-native") return false;
+      if (action === "copy-native") {
+        // Clear after the web view has copied, so the next Ctrl+C interrupts.
+        setTimeout(() => t.clearSelection());
+        return false;
+      }
+      if (action === "copy") {
+        ev.preventDefault();
         const sel = t.getSelection();
         if (sel) navigator.clipboard.writeText(sel).catch(() => toast("error", "The clipboard is not available."));
         return false;
       }
-      if (mod && ev.code === "KeyV") {
+      if (action === "paste") {
+        ev.preventDefault();
         navigator.clipboard
           .readText()
           .then((text) => text && t.paste(text))
