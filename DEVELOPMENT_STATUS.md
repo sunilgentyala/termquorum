@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: 2026-12-16, for version 0.1.0.
+Last updated: 2026-12-22, for version 0.1.1. 0.1.1 changes only the desktop app's copy and paste keys; they were checked with unit tests and a browser run against the mock backend. The rest of this page records the 0.1.0 checks.
 
 This file says exactly what works, what was tested where, and what is missing. If anything here disagrees with another document, this file is the one to trust; please report the mismatch.
 

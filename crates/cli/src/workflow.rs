@@ -6,7 +6,7 @@
 //! failed, denied, cancelled or expired step skips everything that depends
 //! on it.
 //!
-//! The runner lives in the CLI process in 0.1.0. If the CLI exits, steps
+//! The runner lives in the CLI process in 0.1.1. If the CLI exits, steps
 //! already started keep running in the daemon, but no new steps start. Each
 //! run's state is saved under the data directory for `workflow status`.
 

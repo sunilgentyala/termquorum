@@ -774,7 +774,7 @@ impl Daemon {
             }
         };
         if spec.target != "local" {
-            return Err(err(ErrorCode::Denied, "TermQuorum 0.1.0 runs agent commands on the local machine only"));
+            return Err(err(ErrorCode::Denied, "TermQuorum 0.1.1 runs agent commands on the local machine only"));
         }
         let eval = evaluate(&self.policy(), &agent, Subject::Exec(&spec));
         let r = eval.result.clone();

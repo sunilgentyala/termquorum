@@ -133,7 +133,7 @@ export class MockBackend implements Backend {
 
   private status(): DaemonStatus {
     return {
-      version: "0.1.0-mock",
+      version: "0.1.1-mock",
       protocol: 1,
       pid: 0,
       started_at: now(),

@@ -290,7 +290,7 @@ pub struct ExecSpec {
     #[serde(default)]
     pub args: Vec<String>,
     pub cwd: Option<String>,
-    /// "local" or a host profile name. 0.1.0 executes local targets only.
+    /// "local" or a host profile name. 0.1.1 executes local targets only.
     #[serde(default = "default_target")]
     pub target: String,
     #[serde(default)]

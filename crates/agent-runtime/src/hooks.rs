@@ -123,7 +123,7 @@ pub fn render_verdict(kind: HookKind, verdict: &HookVerdict) -> HookOutput {
              (termquorum approval approve {id}), run the same command again."
         )),
         (None, Decision::RequireSandboxExecution) => {
-            reason.push_str(". This command needs sandboxed execution, which TermQuorum 0.1.0 does not provide.")
+            reason.push_str(". This command needs sandboxed execution, which TermQuorum 0.1.1 does not provide.")
         }
         _ => {}
     }
