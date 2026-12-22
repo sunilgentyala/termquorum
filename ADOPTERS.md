@@ -2,7 +2,7 @@
 
 Organizations, universities and labs that use TermQuorum, listed by their own choice. This list is maintained by adopters themselves; the project does not verify entries or imply endorsement either way.
 
-No one is listed yet. TermQuorum 0.1.0 is pre-release software, and the first entries will come from pilots.
+No one is listed yet. TermQuorum 0.1.1 is pre-release software, and the first entries will come from pilots.
 
 ## Add your organization
 

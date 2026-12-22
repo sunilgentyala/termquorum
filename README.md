@@ -11,23 +11,23 @@ A Windows-first, cross-platform terminal and persistent session manager where AI
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![CI](https://github.com/sunilgentyala/termquorum/actions/workflows/ci.yml/badge.svg)](https://github.com/sunilgentyala/termquorum/actions/workflows/ci.yml)
 [![Security](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml/badge.svg)](https://github.com/sunilgentyala/termquorum/actions/workflows/security.yml)
-![Version](https://img.shields.io/badge/version-0.1.0-teal.svg)
+![Version](https://img.shields.io/badge/version-0.1.1-teal.svg)
 ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
 [![GitHub downloads](https://img.shields.io/github/downloads/sunilgentyala/termquorum/total?label=GitHub%20downloads)](https://github.com/sunilgentyala/termquorum/releases)
 [![PyPI downloads](https://img.shields.io/pypi/dm/termquorum?label=PyPI%20downloads)](https://pypi.org/project/termquorum/)
 
-<a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg"><img src="docs/download/mac.svg" alt="Download for macOS (Apple silicon)" width="240" height="60"></a>
+<a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_aarch64.dmg"><img src="docs/download/mac.svg" alt="Download for macOS (Apple silicon)" width="240" height="60"></a>
 &nbsp;
 <a href="https://apps.microsoft.com/detail/9n8gv64vtthw"><img src="docs/download/windows.svg" alt="Get TermQuorum from the Microsoft Store for Windows 10 and 11" width="240" height="60"></a>
 
-<sub>Windows: Microsoft Store, or the <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe">direct .exe</a> · 0.1.0 pre-release, direct downloads not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
+<sub>Windows: Microsoft Store, or the <a href="https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_x64-setup.exe">direct .exe</a> · 0.1.1 pre-release, direct downloads not publisher signed (<a href="#install">first launch steps</a>) · <a href="https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.1">Linux, MSI, command line and checksums</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a></sub>
 
 </div>
 
 ![TermQuorum desktop app with two split shells and an agent command waiting for approval](docs/screenshots/desktop-split-approval.png)
 
 > [!IMPORTANT]
-> TermQuorum 0.1.0 is pre-release software. Everything in this README describes what is implemented today; planned work is labeled as planned. CI passes on Windows, macOS and Linux, and it has been tested on a Windows 11 PC and an Apple silicon Mac; the desktop app has been used by hand only on Linux so far. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for exactly what was tested where.
+> TermQuorum 0.1.1 is pre-release software. Everything in this README describes what is implemented today; planned work is labeled as planned. CI passes on Windows, macOS and Linux, and it has been tested on a Windows 11 PC and an Apple silicon Mac; the desktop app has been used by hand only on Linux so far. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for exactly what was tested where.
 
 ## Contents
 
@@ -81,7 +81,7 @@ How to adopt:
 4. **Collect evidence.** Export audit bundles on a schedule and keep the public key and head hash somewhere the machines cannot write.
 5. **Tell us.** Add your organization to [ADOPTERS.md](ADOPTERS.md) and share what worked in [Discussions](https://github.com/sunilgentyala/termquorum/discussions).
 
-TermQuorum 0.1.0 is pre-release software, so start with a pilot, not a fleet. It has had no external security audit; see [Limitations](#limitations).
+TermQuorum 0.1.1 is pre-release software, so start with a pilot, not a fleet. It has had no external security audit; see [Limitations](#limitations).
 
 ## Features at a glance
 
@@ -123,13 +123,13 @@ Status key: **Implemented** works today, **Partial** works with stated gaps, **P
 | Privacy | Prompt-injection heuristics | Partial: library and tests only, not yet applied to agent input |
 | Windows | Named pipe restricted to the current user, Job Objects, Credential Manager, DPAPI for the audit key | Implemented. Named pipe and Job Objects run on a Windows 11 PC and in Windows CI; Credential Manager and DPAPI not yet checked on their own |
 | Windows | Event Log, optional Windows service, toast notifications, MSIX, WinGet listing | Planned |
-| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Built in CI on all three; the NSIS, DMG and DEB installers are installed and launched in CI. Published on the v0.1.0 pre-release. |
+| Packaging | MSI and NSIS (Windows), DMG (macOS), DEB and AppImage (Linux), without a publisher signature (the macOS app is signed ad hoc) | Built in CI on all three; the NSIS, DMG and DEB installers are installed and launched in CI. Published on the v0.1.1 pre-release. |
 | Packaging | `pip install termquorum` wheels (Windows, macOS, Linux) and a command line container image | Built and test-installed in CI. Wheels are on [PyPI](https://pypi.org/project/termquorum/); the container image is not publicly published. |
 | Enterprise | Connector SDK, Terminal Time Machine replay UI | Planned |
 
 ## Supported platforms
 
-| Platform | 0.1.0 status |
+| Platform | 0.1.1 status |
 | --- | --- |
 | Windows 10 and 11 (x64) | Primary target. CI builds and tests on `windows-latest`, and installs and starts the desktop app from the NSIS installer. Tested on a Windows 11 PC through the CLI in PowerShell and Command Prompt. That testing found input bugs (lost first key, Ctrl+C, Ctrl+] detach), which are fixed, covered by Windows CI tests and re-checked on the PC. The desktop app has not been used by hand on Windows yet. |
 | macOS (Apple silicon and Intel) | CI builds, tests and verifies the app bundle's signature on `macos-latest`. Tested on an Apple silicon Mac: all tests pass, the app builds, passes a strict signature check and launches, and CLI sessions in zsh and bash were checked. |
@@ -178,9 +178,9 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREAT_MODEL.md](do
 
 | Platform | Download | First launch |
 | --- | --- | --- |
-| macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_aarch64.dmg) | Drag TermQuorum to Applications and open it. macOS shows "Apple could not verify TermQuorum.app is free of malware", which is expected for this unnotarized build ([steps below](#first-launch-on-macos)). |
-| Windows 10 and 11 (x64) | [Microsoft Store](https://apps.microsoft.com/detail/9n8gv64vtthw), or [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_x64_en-US.msi) | The Microsoft Store version installs without a SmartScreen prompt. For the direct downloads, if SmartScreen warns, choose **More info**, then **Run anyway**. |
-| Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/TermQuorum_0.1.0_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.0_amd64.deb`, or make the AppImage executable and run it. |
+| macOS (Apple silicon) | [.dmg](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_aarch64.dmg) | Drag TermQuorum to Applications and open it. macOS shows "Apple could not verify TermQuorum.app is free of malware", which is expected for this unnotarized build ([steps below](#first-launch-on-macos)). |
+| Windows 10 and 11 (x64) | [Microsoft Store](https://apps.microsoft.com/detail/9n8gv64vtthw), or [setup .exe](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_x64-setup.exe) or [.msi](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_x64_en-US.msi) | The Microsoft Store version installs without a SmartScreen prompt. For the direct downloads, if SmartScreen warns, choose **More info**, then **Run anyway**. |
+| Linux (x64) | [.deb](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_amd64.deb) or [AppImage](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/TermQuorum_0.1.1_amd64.AppImage) | `sudo apt install ./TermQuorum_0.1.1_amd64.deb`, or make the AppImage executable and run it. |
 
 ### First launch on macOS
 
@@ -206,7 +206,7 @@ brew trust sunilgentyala/termquorum
 brew install --cask termquorum
 ```
 
-Command line archives are on the [v0.1.0 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.0). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.0/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
+Command line archives are on the [v0.1.1 pre-release](https://github.com/sunilgentyala/termquorum/releases/tag/v0.1.1). The files have **no publisher signature** and the macOS app is not notarized, so check each file against [`SHA256SUMS.txt`](https://github.com/sunilgentyala/termquorum/releases/download/v0.1.1/SHA256SUMS.txt) before running it. For the command line tools alone, `pip install termquorum` installs `termquorum` and `termquorumd` from [PyPI](https://pypi.org/project/termquorum/), without the desktop app. To avoid unsigned desktop installers, use that package or build from source.
 
 ### Prerequisites
 
@@ -350,7 +350,7 @@ Set `TERMQUORUM_AGENT_TOKEN` in the agent's environment to act as a registered a
 
 Hooks are a guard rail for cooperating agents, not a sandbox: an agent that does not call the hook, or that runs commands some other way, is not stopped by it. See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
-TermQuorum 0.1.0 makes no calls to AI providers itself, so there is no provider configuration yet. An optional copilot with per-provider consent and redaction is planned.
+TermQuorum 0.1.1 makes no calls to AI providers itself, so there is no provider configuration yet. An optional copilot with per-provider consent and redaction is planned.
 
 ## Remote hosts over SSH
 
@@ -384,7 +384,7 @@ The full design, with a side-by-side comparison with Superlogical Rex (taken fro
 - **Structured execution first.** Agent jobs run `{executable, args}` directly with no shell. Shell strings from hooks are analyzed, and anything that cannot be fully analyzed fails closed in production and restricted environments. String inspection cannot reliably control an arbitrary interactive shell, and TermQuorum does not claim to.
 - **Approvals bind to the request.** A vote signs the approval id, request digest, decision, reviewer and time. The digest covers the agent, target, executable, arguments, directory, environment and policy version. Approvals expire, are single use, and two approvals from the same key count once. AI agreement is never counted as approval.
 - **Tamper-evident, not tamper-proof.** Anyone with write access to the log and the signing key can write a new valid history. Export bundles and keep the head hash elsewhere to narrow that window.
-- **Local only.** No network listener in 0.1.0.
+- **Local only.** No network listener in 0.1.1.
 - **Administrators set the floor.** A managed policy owned by root or Administrators can only tighten decisions. If it has the wrong owner or does not parse, TermQuorum locks down instead of ignoring it.
 - **No telemetry.** TermQuorum sends no usage data, crash reports or analytics anywhere, and the desktop app's content security policy only allows connections to the local daemon.
 
@@ -452,7 +452,7 @@ Repository layout:
 
 ## Roadmap
 
-0.1.0 covers phases 1 to 4: the terminal, persistent sessions, SSH, agents and QuorumGuard with audit. Next come Windows verification and signed installers, the MCP gateway, an optional AI copilot, the Time Machine replay UI, and the connector SDK. The plan is in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md); background research and comparisons are in [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md).
+0.1.1 covers phases 1 to 4: the terminal, persistent sessions, SSH, agents and QuorumGuard with audit. Next come Windows verification and signed installers, the MCP gateway, an optional AI copilot, the Time Machine replay UI, and the connector SDK. The plan is in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md); background research and comparisons are in [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md).
 
 ## Adopters and feedback
 
@@ -460,7 +460,7 @@ Using TermQuorum at a company, university or lab? Add yourself to [ADOPTERS.md](
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). SignPath Foundation declined the application on 2026-12-17, so the 0.1.0 direct-download installers are not signed. The [Microsoft Store version](https://apps.microsoft.com/detail/9n8gv64vtthw) is signed by Microsoft. Roles, privacy and uninstall steps are in the [code signing policy](CODE_SIGNING_POLICY.md).
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). SignPath Foundation declined the application on 2026-12-17, so the 0.1.1 direct-download installers are not signed. The [Microsoft Store version](https://apps.microsoft.com/detail/9n8gv64vtthw) is signed by Microsoft. Roles, privacy and uninstall steps are in the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Contributing, security and license
 

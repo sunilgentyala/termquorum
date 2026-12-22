@@ -41,7 +41,7 @@ These are documented design limits. Reports that show they are worse than descri
 - **Agents that skip the hook.** Hooks and `agent run` constrain commands that go through TermQuorum. An agent running as your user can run programs some other way.
 - **Shell strings.** QuorumGuard analyzes shell strings conservatively, but no string inspection can fully predict what an interactive shell will do. Structured execution is the reliable path.
 - **Pattern-based privacy.** Secret redaction and prompt-injection heuristics will miss some inputs.
-- **No publisher signature.** 0.1.0 installers are not signed with a publisher certificate. The macOS app carries only an ad-hoc signature and is not notarized.
+- **No publisher signature.** 0.1.1 installers are not signed with a publisher certificate. The macOS app carries only an ad-hoc signature and is not notarized.
 
 See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the full model.
 
