@@ -257,7 +257,7 @@ Open TermQuorum and pick a shell profile on the welcome screen. Useful shortcuts
 | `Ctrl+Shift+D` / `Ctrl+Shift+E` | Split right / split down |
 | `Ctrl+Shift+W` | Close pane (the session keeps running) |
 | `Ctrl+Shift+F` | Find in scrollback |
-| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste |
+| `Ctrl+C` / `Ctrl+V` (`Cmd` on macOS) | Copy selected text / paste. With nothing selected, `Ctrl+C` interrupts. `Ctrl+Shift+C` / `Ctrl+Shift+V` also work |
 | `Ctrl+Shift+]` / `Ctrl+Shift+[` | Next / previous pane |
 | `Ctrl+Tab` | Next tab |
 | `F1` | All shortcuts |

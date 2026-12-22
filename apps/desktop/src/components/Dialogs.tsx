@@ -150,7 +150,7 @@ export function Dialogs() {
               <tr>
                 <td>Copy selection / paste</td>
                 <td className="text-right">
-                  <kbd>Ctrl+Shift+C</kbd> <kbd>Ctrl+Shift+V</kbd>
+                  <kbd>Ctrl+C</kbd> <kbd>Ctrl+V</kbd>
                 </td>
               </tr>
             </tbody>
