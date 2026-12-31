@@ -98,12 +98,11 @@ impl client::Handler for Verifier {
 }
 
 fn config() -> Arc<client::Config> {
-    Arc::new(client::Config {
-        keepalive_interval: Some(Duration::from_secs(30)),
-        keepalive_max: 4,
-        inactivity_timeout: None,
-        ..Default::default()
-    })
+    let mut config = client::Config::default();
+    config.keepalive_interval = Some(Duration::from_secs(30));
+    config.keepalive_max = 4;
+    config.inactivity_timeout = None;
+    Arc::new(config)
 }
 
 async fn open(
