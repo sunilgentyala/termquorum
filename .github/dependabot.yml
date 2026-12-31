@@ -15,6 +15,11 @@ updates:
     groups:
       typescript:
         patterns: ["typescript", "typescript-eslint", "@typescript-eslint/*"]
+    # typescript-eslint supports TypeScript below 6.1.0 only. Revisit when it
+    # declares support for TypeScript 7.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
